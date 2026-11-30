@@ -8,5 +8,7 @@
         "vscodeignore"
     ],
     "saropaLogCapture.minimapProportionalLines": false,
-    "saropaLogCapture.minimapShowSqlDensity": false
+    "saropaLogCapture.minimapShowSqlDensity": false,
+    "saropaCapture.minimapShowSqlDensity": false,
+    "saropaCapture.minimapProportionalLines": false
 }
