@@ -21,6 +21,8 @@ hand when writing a numbered heading yourself. [Unreleased] has no link.
 
 [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-2-0)
 
+This release adds an occasional rating reminder and links to the online release history, shrinks the extension package, and fixes outdated README screenshots and the missing Saropa Capture install.
+
 ### Added
 
 - **Rating reminder** — the suite now shows the shared Saropa "please rate" notification once it has proved useful: on the second day VS Code runs with the suite and at least one bundled extension installed, at most once per day across all windows, 10 seconds after startup, and never while an earlier one is still open in another window. Changing the clock or timezone does not make it appear sooner, and unreadable stored values are reset instead of blocking it. **Rate on Marketplace** / **Rate on Open VSX** open the review page and end the reminder, **Not now** (or closing it) brings it back after 10 more days of use, **Don’t ask again** ends it. This is the suite's first runtime code: plain JavaScript with no dependencies, activated on `onStartupFinished`, English only, with `node --test` unit tests that are not shipped in the `.vsix` (`src/ratePrompt.js`, `src/extension.js`, `test/`, `package.json`, `.vscodeignore`, `README.md`).
@@ -43,6 +45,8 @@ hand when writing a numbered heading yourself. [Unreleased] has no link.
 
 [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-1-0)
 
+This release updates the suite's description and README to match new product names and features, including Saropa Capture, Saropa Chats and Saropa Drift.
+
 ### Changed
 
 - **README updated for upstream renames** — Saropa Log Capture is now **Saropa Capture** (v9.8.0; the extension ID stays `saropa.saropa-log-capture`) and Saropa Chat Explorer is now **Saropa Chats** (ID unchanged). Names, Marketplace link, integration bullets and the architecture diagram updated; Lints rule count raised to 2,300+ (`README.md`). Added Workspace and Chats screenshots (`images/screenshots/`). README condensed: each member now has a short summary and a link to its own README. README: Saropa Drift Advisor renamed to Saropa Drift (extension ID `saropa.drift-viewer` unchanged; `package.json` description updated). README feature lists refreshed from each member's changelog: Capture (signal-delta API, export redaction, settings migration), Lints (rule disable from Rules & Tiers, scan flags), Drift (SQL Console, column-name suppression), Workspace (Release Board, HubGrid), Chats (Activity diagram, New session, Clean up, simplified Account & Usage). Description updated (`package.json`). The pack keeps `saropa.saropa-log-capture`: `saropa.saropa-capture` was an accidental duplicate listing that has been unpublished (Capture bug 127), so bundling it would install nothing.
@@ -50,6 +54,8 @@ hand when writing a numbered heading yourself. [Unreleased] has no link.
 ## [1.0.9]
 
 [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-9)
+
+This release adds Saropa Chat Explorer, a search tool for Claude Code session history, as the fifth extension in the suite.
 
 ### Added
 
@@ -59,6 +65,8 @@ hand when writing a numbered heading yourself. [Unreleased] has no link.
 
 [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-8)
 
+This release adds Saropa Workspace, a project-aware launcher for files and scripts, as the fourth extension in the suite.
+
 ### Added
 
 - **Saropa Workspace added to the suite** — `saropa.saropa-workspace` is now bundled in `extensionPack`, making the suite a four-extension install. Saropa Workspace is a project-aware launcher: pin any file or script as a favorite (single-click opens, double-click runs), with project/global scopes, scheduling, auto-detected recipes, groups, and run-target inference. The README "What's Included" section, "Better Together" integrations, suite description, keywords, and architecture diagram were updated to include it, and its icon was added to `images/` (`package.json`, `README.md`, `images/icon_saropa_workspace.png`).
@@ -67,6 +75,8 @@ hand when writing a numbered heading yourself. [Unreleased] has no link.
 
 [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-7)
 
+This is a maintenance release that stops the publishing process from leaving an empty Unreleased heading in the changelog.
+
 ### Changed
 
 - **Version promotion no longer leaves an empty `[Unreleased]` placeholder** — when promoting `## [Unreleased]` to a numbered release, the publish script now renames the heading in place instead of seeding a fresh empty `## [Unreleased]` above the new version. An empty heading directly above the latest release was noise; the next release's changes get a new `## [Unreleased]` heading when they are written (`scripts/modules/version.py`).
@@ -74,6 +84,8 @@ hand when writing a numbered heading yourself. [Unreleased] has no link.
 ## [1.0.6]
 
 [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-6)
+
+This release makes publishing new versions more reliable and updates the README descriptions of Log Capture and Drift Advisor.
 
 ### Added
 
@@ -92,6 +104,8 @@ hand when writing a numbered heading yourself. [Unreleased] has no link.
 
 [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-5)
 
+This release gives the suite a new icon, shows each extension's icon in the README and reorganizes the image files.
+
 ### Changed
 
 - **Reorganized image assets** — moved screenshots from `assets/screenshots/` to `images/screenshots/` and removed the `assets/` folder. All images now live under a single `images/` directory.
@@ -101,6 +115,8 @@ hand when writing a numbered heading yourself. [Unreleased] has no link.
 ## [1.0.4]
 
 [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-4)
+
+This release makes publishing more dependable with access token checks, a browser upload fallback, confirmation that each new version is live and clearer error messages, and also updates the README feature list.
 
 ### Added
 
@@ -117,6 +133,8 @@ hand when writing a numbered heading yourself. [Unreleased] has no link.
 
 [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-3)
 
+This release changes the publishing process so that the changelog sets the version number and all changes are committed and pushed before publishing.
+
 ### Changed
 
 - **CHANGELOG.md is now the version source of truth** — the publish script reads the first `## [x.y.z]` heading from CHANGELOG.md and automatically syncs package.json to match. The `--patch`, `--minor`, and `--major` flags have been removed.
@@ -125,6 +143,8 @@ hand when writing a numbered heading yourself. [Unreleased] has no link.
 ## [1.0.2]
 
 [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-2)
+
+This release rewrites the README around what each extension does, adds screenshots and moves publishing instructions to a separate contributor document.
 
 ### Added
 
@@ -141,6 +161,8 @@ hand when writing a numbered heading yourself. [Unreleased] has no link.
 ## [1.0.1]
 
 [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-1)
+
+This release adds publishing to the Open VSX Registry, used by editors such as VS Codium, along with more thorough checks and logging during publishing.
 
 ### Added
 
@@ -173,6 +195,8 @@ hand when writing a numbered heading yourself. [Unreleased] has no link.
 ## [1.0.0]
 
 [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-0)
+
+This is the first release of Saropa Suite, a one-click install of three Saropa extensions.
 
 ### Added
 
