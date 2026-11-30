@@ -10,10 +10,12 @@ Every released changelog section also opens with a link back to its entry
 on saropa.com, so mirrored copies of the text (GitHub, Marketplace, Open
 VSX) point search engines at the original.  promote_unreleased() writes it
 and check_release_link() verifies it before anything is committed.
+plan_promotion() computes a promotion without writing it, for dry runs.
 """
 
 import re
 from pathlib import Path
+from typing import NamedTuple
 
 from scripts.modules.log import fatal, info, success
 
@@ -99,32 +101,23 @@ def _bump(version: str, level: str) -> str:
     return f"{major}.{minor}.{patch + 1}"
 
 
-def promote_unreleased(changelog_path: Path, bump: str = "patch") -> str | None:
-    """Promote a non-empty ``## [Unreleased]`` section to a new version.
+class Promotion(NamedTuple):
+    """A computed [Unreleased] promotion that has not been written yet."""
 
-    The Marketplace rejects re-uploading an existing version, so changes
-    accumulated under ``## [Unreleased]`` must become a fresh numbered
-    release before publishing. This:
+    version: str  # the version the section would be released as
+    previous: str  # the latest released version it was bumped from
+    content: str  # the whole promoted changelog, with "\n" endings
+    newline: str  # the file's own line ending, for writing it back
 
-      1. Confirms an ``## [Unreleased]`` heading exists and has at least
-         one bullet entry under it (an empty section is nothing to ship).
-      2. Computes the next version by bumping the latest released version
-         (the first ``## [x.y.z]`` heading) at *bump* level.
-      3. Renames the Unreleased heading to ``## [x.y.z]`` in place.
-      4. Removes any standalone saropa.com release link from the section
-         (wrong version, or placed lower down) and writes the correct one
-         directly under the new heading.
 
-    The file's line endings (LF or CRLF) are preserved.
+def plan_promotion(changelog_path: Path, bump: str = "patch") -> Promotion | None:
+    """Compute what promote_unreleased() would write, without writing it.
 
-    No empty ``## [Unreleased]`` placeholder is left behind — an empty
-    heading sitting directly above the new version is noise. The next
-    release's changes get a fresh ``## [Unreleased]`` heading when they
-    are written.
+    Shared by the real promotion and the dry run, so the two cannot
+    disagree about the next version or the promoted text.
 
-    Returns the new version string, or None when there is nothing to
-    promote (no Unreleased heading, or it has no entries) — in which case
-    the caller falls back to the existing latest version.
+    Returns None when there is nothing to promote (no Unreleased heading,
+    or it has no entries).
     """
     # newline="" returns the endings untranslated so they can be detected and
     # written back unchanged; read_text() would silently convert them to the
@@ -175,18 +168,55 @@ def promote_unreleased(changelog_path: Path, bump: str = "patch") -> str | None:
         # Everything from the next "## " heading on is left untouched.
         + content[body_start + len(body) :]
     )
+    return Promotion(new_version, latest, content, newline)
+
+
+def promote_unreleased(changelog_path: Path, bump: str = "patch") -> str | None:
+    """Promote a non-empty ``## [Unreleased]`` section to a new version.
+
+    The Marketplace rejects re-uploading an existing version, so changes
+    accumulated under ``## [Unreleased]`` must become a fresh numbered
+    release before publishing. This:
+
+      1. Confirms an ``## [Unreleased]`` heading exists and has at least
+         one bullet entry under it (an empty section is nothing to ship).
+      2. Computes the next version by bumping the latest released version
+         (the first ``## [x.y.z]`` heading) at *bump* level.
+      3. Renames the Unreleased heading to ``## [x.y.z]`` in place.
+      4. Removes any standalone saropa.com release link from the section
+         (wrong version, or placed lower down) and writes the correct one
+         directly under the new heading.
+
+    The file's line endings (LF or CRLF) are preserved.
+
+    No empty ``## [Unreleased]`` placeholder is left behind — an empty
+    heading sitting directly above the new version is noise. The next
+    release's changes get a fresh ``## [Unreleased]`` heading when they
+    are written.
+
+    Returns the new version string, or None when there is nothing to
+    promote (no Unreleased heading, or it has no entries) — in which case
+    the caller falls back to the existing latest version.
+    """
+    # All parsing and rewriting lives in plan_promotion(); only the write is here.
+    plan = plan_promotion(changelog_path, bump)
+    if plan is None:
+        return None
+
     # newline= translates each "\n" back to the file's original ending.
-    with open(changelog_path, "w", encoding="utf-8", newline=newline) as fh:
-        fh.write(content)
+    with open(changelog_path, "w", encoding="utf-8", newline=plan.newline) as fh:
+        fh.write(plan.content)
 
     success(
-        f"Promoted CHANGELOG [Unreleased] -> [{new_version}] "
-        f"({bump} bump from {latest})"
+        f"Promoted CHANGELOG [Unreleased] -> [{plan.version}] "
+        f"({bump} bump from {plan.previous})"
     )
-    return new_version
+    return plan.version
 
 
-def check_release_link(changelog_path: Path, version: str) -> None:
+def check_release_link(
+    changelog_path: Path, version: str, *, content: str | None = None
+) -> None:
     """Abort unless the section for *version* opens with its release link.
 
     promote_unreleased() writes the link, but a numbered heading written by
@@ -198,9 +228,13 @@ def check_release_link(changelog_path: Path, version: str) -> None:
     Args:
         changelog_path: Absolute path to CHANGELOG.md.
         version: The version about to be published, e.g. "1.0.1".
+        content: Changelog text to check instead of the file, with "\\n"
+            endings.  A dry run passes the unwritten promotion here, because
+            the file on disk has no ## [version] heading yet.
     """
-    # Universal newlines make CRLF and LF files read the same here.
-    content = changelog_path.read_text(encoding="utf-8")
+    if content is None:
+        # Universal newlines make CRLF and LF files read the same here.
+        content = changelog_path.read_text(encoding="utf-8")
 
     # The heading may carry a suffix such as " - 2026-04-14".
     heading_match = re.search(

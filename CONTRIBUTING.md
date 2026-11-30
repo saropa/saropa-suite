@@ -7,14 +7,16 @@ both the VS Code Marketplace and the Open VSX Registry.
 
 ```bash
 python scripts/publish.py              # full publish (Marketplace + Open VSX)
-python scripts/publish.py --dry-run    # validate + package only, no publish
+python scripts/publish.py --dry-run    # validate + package only
 python scripts/publish.py --skip-ovsx  # skip Open VSX, Marketplace only
 ```
 
 The version is determined by the first `## [x.y.z]` heading in `CHANGELOG.md`.
 If `package.json` has a different version, it is updated automatically.
 
-The script handles everything automatically:
+`--dry-run` does not edit `CHANGELOG.md` or `package.json`, does not commit, push or tag, and does not publish. It prints the next version, runs the checks against it, and packages the version currently in `package.json`, so the `.vsix` is not the release package when a version change is pending (it overwrites an existing `.vsix` of the same version). It still writes a log under `reports/` and installs or updates the global `vsce` tool.
+
+A full publish handles everything automatically:
 
 - Reads the version from `CHANGELOG.md` and syncs `package.json`
 - Installs/updates `vsce` and `ovsx` CLI tools
@@ -31,7 +33,7 @@ The script handles everything automatically:
 - Every released version opens with its own line, `[saropa.com](https://saropa.com/developers/saropa-suite/changelog/#vX-Y-Z)`. The anchor is `v` plus the version with dots replaced by hyphens (`1.1.0` becomes `#v1-1-0`).
 - `## [Unreleased]` has no link. The publish script adds the line when it promotes that section; add it by hand when writing a numbered heading yourself.
 - On promotion, any standalone saropa.com release link already in the section is replaced by the correct one under the new heading.
-- The publish script (including `--dry-run`) aborts before committing or pushing if the section being published does not open with its link line.
+- The publish script aborts before committing or pushing if the section being published does not open with its link line. `--dry-run` runs the same check, on the promoted text held in memory when `[Unreleased]` has entries.
 
 Run the tooling tests from the repository root:
 

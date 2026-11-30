@@ -26,16 +26,24 @@ This is the entry point.  All logic lives in scripts/modules/:
 
 Usage:
     python scripts/publish.py              # full publish (auto-detects method)
-    python scripts/publish.py --dry-run    # validate + package only, no publish
+    python scripts/publish.py --dry-run    # validate + package only: no source
+                                           # file edits, git changes, or publish
     python scripts/publish.py --skip-ovsx  # skip Open VSX, Marketplace only
 
 Version is determined by the first ## [x.y.z] heading in CHANGELOG.md.
 If package.json has a different version, it is updated automatically.
+
+--dry-run reports the next version without writing it, and packages the
+version currently in package.json.  It makes no source file edits, but it is
+not write-free: it overwrites a .vsix of the same version, writes a log under
+reports/, and may install or update vsce globally.  It fails if
+## [Unreleased] sits below a numbered heading.
 """
 
 # cspell:disable
 
 import argparse
+import re
 import subprocess
 import sys
 import webbrowser
@@ -71,10 +79,12 @@ from scripts.modules.git import commit_all_and_push, tag_version
 from scripts.modules.log import (
     close_log_file,
     confirm,
+    fatal,
     heading,
     info,
     init_log_file,
     success,
+    warn,
 )
 from scripts.modules.npm_tools import ensure_ovsx, ensure_vsce
 from scripts.modules.packaging import package_extension
@@ -83,7 +93,9 @@ from scripts.modules.publish_openvsx import publish as publish_to_openvsx
 from scripts.modules.verify_publish import poll_until_live
 from scripts.modules.version import (
     check_release_link,
+    plan_promotion,
     promote_unreleased,
+    read_changelog_version,
     sync_version_from_changelog,
 )
 
@@ -123,6 +135,92 @@ def _reveal_in_explorer(path: Path) -> None:
 
 
 # --------------------------------------------------------------------------- #
+# Dry run
+# --------------------------------------------------------------------------- #
+
+def _dry_run(pkg: dict, publisher: str, bump: str, log_path: Path) -> None:
+    """Validate the next release and package, editing no source file.
+
+    A separate path rather than flags threaded through the release steps, so
+    no code that edits versions or runs git add/commit/push/tag is reachable
+    from --dry-run.
+    """
+    pkg_version = pkg.get("version", "")
+    name = pkg.get("name", "saropa-suite")
+
+    # Work out the next version in memory; CHANGELOG.md stays as it is.
+    heading("Version bump (dry run — nothing is written)")
+    plan = plan_promotion(CHANGELOG_PATH, bump=bump)
+    if plan is None:
+        # Nothing to promote: a real run would publish the latest heading.
+        info("No [Unreleased] entries to promote — using existing version.")
+        release_version = read_changelog_version(CHANGELOG_PATH)
+    else:
+        release_version = plan.version
+        # A real run publishes the first numbered heading of the promoted
+        # file.  With [Unreleased] below a numbered heading that is not the
+        # planned version, so reporting plan.version would be wrong.
+        first = re.search(
+            r"^##\s+\[(\d+\.\d+\.\d+)\]", plan.content, re.MULTILINE
+        )
+        if first and first.group(1) != release_version:
+            fatal(
+                "CHANGELOG.md has ## [Unreleased] below a numbered heading.\n"
+                f"  A real run would publish {first.group(1)}, not the planned "
+                f"{release_version}.\n"
+                "  Move the [Unreleased] section above every numbered heading."
+            )
+        info(
+            f"Would promote [Unreleased] -> [{release_version}] "
+            f"({bump} bump from {plan.previous})."
+        )
+    info(f"Next release version: {bold(release_version)}")
+
+    # Report the sync a real run would perform on package.json.
+    if release_version != pkg_version:
+        info(f"Would update package.json: {pkg_version} -> {release_version}")
+
+    # With a pending promotion the heading exists only in the planned text, so
+    # check that; otherwise (content=None) check the file, as a real run does.
+    check_release_link(
+        CHANGELOG_PATH,
+        release_version,
+        content=None if plan is None else plan.content,
+    )
+
+    # Read-only checks, run against the version a real run would publish.
+    heading("Version and git checks")
+    check_duplicate_version(publisher, name, release_version, cwd=ROOT)
+    check_git_tag_conflict(release_version, cwd=ROOT)
+
+    # vsce takes the version from package.json, which is deliberately not
+    # edited, so the .vsix carries the current version.
+    info(f"Packaging the current package.json version: {bold(pkg_version)}")
+    vsix_path = package_extension(ROOT)
+
+    heading("Dry run complete")
+    info(f"Package ready at: {bold(str(vsix_path))}")
+    # Warn when the artifact differs from what a real run would upload.
+    if release_version != pkg_version:
+        warn(
+            f"This .vsix is version {pkg_version} with the files as they are "
+            f"now; it is not the v{release_version} release package."
+        )
+    elif plan is not None:
+        # The version number already matches, so only the changelog differs.
+        warn(
+            f"This .vsix is numbered {release_version}, but its packaged "
+            "CHANGELOG.md is not promoted: the notes are still under "
+            "[Unreleased]."
+        )
+    info(
+        "CHANGELOG.md and package.json not edited; nothing committed, pushed, "
+        "tagged or published (--dry-run)."
+    )
+    info(f"Full log: {dim(str(log_path))}")
+
+
+# --------------------------------------------------------------------------- #
 # Main
 # --------------------------------------------------------------------------- #
 
@@ -133,7 +231,13 @@ def main() -> None:
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="Run all checks and package the .vsix, but do NOT publish.",
+        # Spells out what is skipped; --help is where users check safety.
+        help=(
+            "Run the checks and package the current version as a .vsix. "
+            "Makes no source file edits and does not commit, push, tag, or "
+            "publish. Does overwrite a .vsix of the same version, write a log "
+            "under reports/, and possibly install or update vsce globally."
+        ),
     )
     parser.add_argument(
         "--skip-ovsx",
@@ -202,6 +306,12 @@ def main() -> None:
         heading("Verifying pack extensions exist on Marketplace")
         check_marketplace_listings(pack_ids, cwd=ROOT)
 
+        # ---- Dry run branches off here ------------------------------------ #
+        # Everything below edits files, changes git state, or publishes.
+        if args.dry_run:
+            _dry_run(pkg, publisher, args.bump, log_path)
+            return
+
         # ---- Promote [Unreleased] → new version --------------------------- #
         # The Marketplace rejects re-uploading an existing version, so any
         # changes sitting under ## [Unreleased] must first become a fresh
@@ -237,14 +347,8 @@ def main() -> None:
         # ---- Package ------------------------------------------------------ #
         vsix_path = package_extension(ROOT)
 
-        # ---- Publish (unless dry-run) ------------------------------------- #
-        if args.dry_run:
-            heading("Dry run complete")
-            info(f"Package ready at: {bold(str(vsix_path))}")
-            info("Skipping publish (--dry-run).")
-            info(f"Full log: {dim(str(log_path))}")
-            return
-
+        # ---- Publish ------------------------------------------------------ #
+        # --dry-run never gets here; it returned before the version bump.
         heading("Ready to publish")
         info(f"Publisher:  {bold(publisher)}")
         info(f"Version:    {bold(current_version)}")
