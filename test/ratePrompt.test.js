@@ -80,11 +80,67 @@ test('copy matches the spec exactly', () => {
 
 test('sanitizeState coerces bad stored values', () => {
     assert.deepEqual(rp.sanitizeState({ dismissed: 'yes', useCount: -3, deferred: NaN, lastUseDay: 5 }), {
-        dismissed: false, useCount: 0, deferred: 0, lastUseDay: undefined,
+        dismissed: false, useCount: 0, deferred: 0, lastUseDay: undefined, openToast: undefined,
     });
     assert.deepEqual(rp.sanitizeState({ dismissed: true, useCount: 2.7, deferred: 1, lastUseDay: '2026-11-30' }), {
-        dismissed: true, useCount: 2, deferred: 1, lastUseDay: '2026-11-30',
+        dismissed: true, useCount: 2, deferred: 1, lastUseDay: '2026-11-30', openToast: undefined,
     });
+});
+
+test('sanitizeState rejects unexpected types and shapes', () => {
+    const state = rp.sanitizeState({
+        dismissed: 1,
+        useCount: '5',
+        deferred: Infinity,
+        lastUseDay: '2026-02-31',
+        openToast: { token: 7, since: 'now' },
+    });
+    assert.deepEqual(state, { dismissed: false, useCount: 0, deferred: 0, lastUseDay: undefined, openToast: undefined });
+    // Objects, arrays and malformed day strings.
+    assert.equal(rp.sanitizeState({ lastUseDay: { y: 2026 } }).lastUseDay, undefined);
+    assert.equal(rp.sanitizeState({ lastUseDay: '2026-1-5' }).lastUseDay, undefined);
+    assert.equal(rp.sanitizeState({ openToast: ['t', 1] }).openToast, undefined);
+    assert.equal(rp.sanitizeState({ useCount: [3] }).useCount, 0);
+    // Huge counts are clamped so `+ 1` stays exact.
+    assert.equal(rp.sanitizeState({ useCount: 1e300 }).useCount, rp.MAX_STORED_COUNT);
+    assert.deepEqual(rp.sanitizeState({ openToast: { token: 't', since: 5 } }).openToast, { token: 't', since: 5 });
+});
+
+test('corrupted stored state still counts and prompts instead of throwing', async () => {
+    const { deps, calls } = makeDeps({
+        globalState: fakeGlobalState({
+            [rp.KEYS.useCount]: 'lots',
+            [rp.KEYS.deferred]: null,
+            [rp.KEYS.lastUseDay]: 12345,
+            [rp.KEYS.dismissed]: 'true',
+            [rp.KEYS.openToast]: 'garbage',
+        }),
+    });
+    assert.equal(await rp.maybePromptForRating(deps), 'counted');
+    assert.equal(deps.globalState.store.get(rp.KEYS.useCount), 1);
+    assert.equal(calls.errors.length, 0);
+});
+
+test('dayIndex parses valid keys and rejects impossible dates', () => {
+    assert.equal(rp.dayIndex('2026-12-01') - rp.dayIndex('2026-11-30'), 1);
+    assert.equal(rp.dayIndex('2026-02-31'), undefined);
+    assert.equal(rp.dayIndex(undefined), undefined);
+});
+
+test('decideActivation: clock one day behind the last counted day skips', () => {
+    const state = rp.sanitizeState({ useCount: 1, lastUseDay: '2026-12-01' });
+    assert.equal(rp.decideActivation(state, '2026-11-30', true).reason, 'clock-behind-last-use');
+});
+
+test('decideActivation: a stored day far in the future is ignored, so counting resumes', () => {
+    // Written once under a clock set years ahead; must not freeze counting until then.
+    const state = rp.sanitizeState({ useCount: 1, lastUseDay: '2031-01-01' });
+    assert.deepEqual(rp.decideActivation(state, '2026-11-30', true), { kind: 'prompt', useCount: 2, threshold: 2 });
+});
+
+test('decideActivation: clock far behind (stored day 2+ days ahead) counts', () => {
+    const state = rp.sanitizeState({ useCount: 0, lastUseDay: '2026-12-02' });
+    assert.equal(rp.decideActivation(state, '2026-11-30', true).kind, 'count');
 });
 
 test('localDayKey uses local date with zero padding', () => {
@@ -315,6 +371,161 @@ test('deactivation during the wait suppresses the toast', async () => {
         isCancelled: () => true,
     });
     assert.equal(await rp.maybePromptForRating(deps), 'cancelled');
+    assert.equal(calls.info.length, 0);
+});
+
+test('a toast left open in another window blocks a new toast, but the day still counts', async () => {
+    const openSince = DAY2.getTime() - 24 * 60 * 60 * 1000;
+    const gs = fakeGlobalState({
+        [rp.KEYS.useCount]: 2,
+        [rp.KEYS.lastUseDay]: '2026-11-30',
+        [rp.KEYS.openToast]: { token: 'other-window', since: openSince },
+    });
+    const { deps, calls } = makeDeps({ globalState: gs, now: () => DAY2 });
+    assert.equal(await rp.maybePromptForRating(deps), 'open-in-other-window');
+    assert.equal(calls.info.length, 0);
+    assert.equal(gs.store.get(rp.KEYS.useCount), 3);
+    // The other window's marker is left intact.
+    assert.equal(gs.store.get(rp.KEYS.openToast).token, 'other-window');
+});
+
+test('an expired open-toast marker (stale, or far in the future) does not block the toast', async () => {
+    for (const since of [DAY2.getTime() - rp.OPEN_TOAST_TTL_MS - 1, DAY2.getTime() + rp.OPEN_TOAST_TTL_MS + 1]) {
+        const gs = fakeGlobalState({
+            [rp.KEYS.useCount]: 1,
+            [rp.KEYS.lastUseDay]: '2026-11-30',
+            [rp.KEYS.openToast]: { token: 'crashed-window', since },
+        });
+        const { deps, calls } = makeDeps({ globalState: gs, now: () => DAY2 });
+        assert.equal(await rp.maybePromptForRating(deps), 'choice:closed');
+        assert.equal(calls.info.length, 1);
+    }
+});
+
+test('a marker a few hours in the future (clock set back) still blocks the toast', () => {
+    const now = DAY2.getTime();
+    assert.equal(rp.isOpenToastActive({ token: 't', since: now + 3 * 60 * 60 * 1000 }, now), true);
+    assert.equal(rp.isOpenToastActive(undefined, now), false);
+});
+
+test('the open-toast marker is written while the toast is open and cleared after the answer', async () => {
+    const gs = fakeGlobalState({ [rp.KEYS.useCount]: 1, [rp.KEYS.lastUseDay]: '2026-11-30' });
+    let markerWhileOpen;
+    const { deps } = makeDeps({ globalState: gs, now: () => DAY2 });
+    deps.showInformationMessage = async () => {
+        markerWhileOpen = gs.store.get(rp.KEYS.openToast);
+        return rp.LABELS.notNow;
+    };
+    await rp.maybePromptForRating(deps);
+    assert.deepEqual(markerWhileOpen, { token: 'token-a', since: DAY2.getTime() });
+    assert.equal(gs.store.get(rp.KEYS.openToast), undefined);
+});
+
+test('the open-toast marker is cleared even when the toast throws', async () => {
+    const gs = fakeGlobalState({ [rp.KEYS.useCount]: 1, [rp.KEYS.lastUseDay]: '2026-11-30' });
+    const { deps } = makeDeps({
+        globalState: gs,
+        now: () => DAY2,
+        showInformationMessage: async () => { throw new Error('boom'); },
+    });
+    assert.equal(await rp.maybePromptForRating(deps), 'error');
+    assert.equal(gs.store.get(rp.KEYS.openToast), undefined);
+});
+
+test('a failed marker write still shows the toast', async () => {
+    const { deps, calls } = makeDeps({
+        globalState: fakeGlobalState(
+            { [rp.KEYS.useCount]: 1, [rp.KEYS.lastUseDay]: '2026-11-30' },
+            (key) => key === rp.KEYS.openToast,
+        ),
+        now: () => DAY2,
+    });
+    assert.equal(await rp.maybePromptForRating(deps), 'choice:closed');
+    assert.equal(calls.info.length, 1);
+    assert.equal(calls.errors.length, 1);
+});
+
+test('Not now builds on a deferral another window stored while the toast was open', async () => {
+    const gs = fakeGlobalState({ [rp.KEYS.useCount]: 1, [rp.KEYS.lastUseDay]: '2026-11-30' });
+    const { deps } = makeDeps({ globalState: gs, now: () => DAY2 });
+    deps.showInformationMessage = async () => {
+        // Another window deferred while this toast waited.
+        gs.store.set(rp.KEYS.deferred, 1);
+        return rp.LABELS.notNow;
+    };
+    await rp.maybePromptForRating(deps);
+    assert.equal(gs.store.get(rp.KEYS.deferred), 2);
+});
+
+test('releaseOpenToast clears only this window\'s own marker', async () => {
+    const gs = fakeGlobalState({ [rp.KEYS.useCount]: 1, [rp.KEYS.lastUseDay]: '2026-11-30' });
+    let release;
+    const { deps } = makeDeps({ globalState: gs, now: () => DAY2 });
+    deps.showInformationMessage = () => new Promise((resolve) => { release = resolve; });
+    const pending = rp.maybePromptForRating(deps);
+    // Let the call reach the open toast.
+    for (let i = 0; i < 10 && !release; i++) {
+        await new Promise((resolve) => setImmediate(resolve));
+    }
+    // Deactivation while the toast is open removes the marker.
+    rp.releaseOpenToast(gs);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(gs.store.get(rp.KEYS.openToast), undefined);
+    release(undefined);
+    await pending;
+
+    // Another window's marker is never touched.
+    const other = fakeGlobalState({ [rp.KEYS.openToast]: { token: 'other', since: 1 } });
+    rp.releaseOpenToast(other);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(other.store.get(rp.KEYS.openToast), { token: 'other', since: 1 });
+});
+
+test('releaseOpenToast never throws when storage fails', async () => {
+    const throwing = { get: () => { throw new Error('gone'); }, update: async () => {} };
+    const errors = [];
+    rp.releaseOpenToast(throwing, (message) => errors.push(message));
+    assert.equal(errors.length, 1);
+});
+
+test('createCancellation: cancel clears the pending timer and releases the wait', async () => {
+    const timers = new Map();
+    let nextId = 1;
+    const cleared = [];
+    const c = rp.createCancellation(
+        (fn) => { const id = nextId++; timers.set(id, fn); return id; },
+        (id) => { cleared.push(id); timers.delete(id); },
+    );
+    const wait = c.sleep(rp.SETTLE_DELAY_MS);
+    assert.equal(c.isCancelled(), false);
+    c.cancel();
+    await wait;
+    assert.equal(c.isCancelled(), true);
+    assert.deepEqual(cleared, [1]);
+    assert.equal(timers.size, 0);
+    // After cancel, no new timer is started.
+    await c.sleep(rp.SETTLE_DELAY_MS);
+    assert.equal(nextId, 2);
+});
+
+test('createCancellation: an uncancelled sleep resolves when its timer fires', async () => {
+    const c = rp.createCancellation();
+    await c.sleep(1);
+    assert.equal(c.isCancelled(), false);
+});
+
+test('cancel during the settle delay suppresses the toast (real cancellation)', async () => {
+    const c = rp.createCancellation();
+    const { deps, calls } = makeDeps({
+        globalState: fakeGlobalState({ [rp.KEYS.useCount]: 1, [rp.KEYS.lastUseDay]: '2026-11-30' }),
+        now: () => DAY2,
+        sleep: c.sleep,
+        isCancelled: c.isCancelled,
+    });
+    const pending = rp.maybePromptForRating(deps);
+    await new Promise((resolve) => setImmediate(resolve));
+    c.cancel();
+    assert.equal(await pending, 'cancelled');
     assert.equal(calls.info.length, 0);
 });
 

@@ -71,6 +71,31 @@ test('activate counts nothing when no member is installed', async () => {
     assert.equal(context.store.size, 0);
 });
 
+test('disposing during the settle delay clears the timer and shows no toast', async () => {
+    recorded = { info: [], warn: [], installed: ['saropa.saropa-lints'] };
+    const context = fakeContext();
+    // A use two days ago puts today at the threshold, so activation enters the settle delay.
+    const { localDayKey } = require('../src/ratePrompt');
+    context.store.set(KEYS.useCount, 1);
+    context.store.set(KEYS.lastUseDay, localDayKey(new Date(Date.now() - 2 * 24 * 60 * 60 * 1000)));
+    const started = Date.now();
+    extension.activate(context);
+    await settle();
+    assert.equal(context.store.get(KEYS.useCount), 2);
+    // The settle-delay timer is pending before dispose.
+    const timersBefore = process.getActiveResourcesInfo().filter((r) => r === 'Timeout').length;
+    assert.ok(timersBefore >= 1);
+    for (const subscription of context.subscriptions) {
+        subscription.dispose();
+    }
+    await settle();
+    assert.equal(recorded.info.length, 0);
+    // Dispose cleared it rather than leaving it to fire after deactivation.
+    assert.equal(process.getActiveResourcesInfo().filter((r) => r === 'Timeout').length, timersBefore - 1);
+    // Well under the 10-second delay: the wait was released, not run out.
+    assert.ok(Date.now() - started < 5000);
+});
+
 test('manifest declares the runtime entry points the extension needs', () => {
     const pkg = require('../package.json');
     assert.equal(pkg.main, './src/extension.js');

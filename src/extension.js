@@ -9,17 +9,25 @@
  */
 
 const vscode = require('vscode');
-const { maybePromptForRating } = require('./ratePrompt');
+const { createCancellation, maybePromptForRating, releaseOpenToast } = require('./ratePrompt');
 
 /**
  * Activated by `onStartupFinished`, so it never delays VS Code startup.
  * @param {import('vscode').ExtensionContext} context
  */
 function activate(context) {
-    // Set by the disposable below when the extension deactivates, so a toast is
-    // not shown after the window or the extension has gone away mid-wait.
-    let cancelled = false;
-    context.subscriptions.push({ dispose: () => { cancelled = true; } });
+    // Owns the settle-delay timer. Disposed with the extension so the timer is
+    // cleared (not left running after deactivate) and a pending toast is not
+    // shown after the window or the extension has gone away mid-wait.
+    const cancellation = createCancellation();
+    context.subscriptions.push({
+        dispose: () => {
+            cancellation.cancel();
+            // A toast still open in this window would otherwise block other
+            // windows until its marker expires; clearing it is best-effort.
+            releaseOpenToast(context.globalState);
+        },
+    });
 
     // Member ids come from this extension's own manifest, so `extensionPack` stays
     // the single source of the member list.
@@ -35,7 +43,8 @@ function activate(context) {
             setStatusBarMessage: (message, timeoutMs) => vscode.window.setStatusBarMessage(message, timeoutMs),
             openExternal: (url) => vscode.env.openExternal(vscode.Uri.parse(url)),
             isMemberInstalled: () => memberIds.some((id) => vscode.extensions.getExtension(id) !== undefined),
-            isCancelled: () => cancelled,
+            sleep: cancellation.sleep,
+            isCancelled: cancellation.isCancelled,
         }))
         .catch((error) => console.error('[saropa-suite] rate prompt failed', error));
 }

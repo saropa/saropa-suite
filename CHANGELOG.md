@@ -23,7 +23,7 @@ hand when writing a numbered heading yourself. [Unreleased] has no link.
 
 ### Added
 
-- **Rating reminder** — the suite now shows the shared Saropa "please rate" notification once it has proved useful: on the second day VS Code runs with the suite and at least one bundled extension installed, at most once per day across all windows, 10 seconds after startup. **Rate on Marketplace** / **Rate on Open VSX** open the review page and end the reminder, **Not now** (or closing it) brings it back after 10 more days of use, **Don’t ask again** ends it. This is the suite's first runtime code: plain JavaScript with no dependencies, activated on `onStartupFinished`, English only, with `node --test` unit tests that are not shipped in the `.vsix` (`src/ratePrompt.js`, `src/extension.js`, `test/`, `package.json`, `.vscodeignore`, `README.md`).
+- **Rating reminder** — the suite now shows the shared Saropa "please rate" notification once it has proved useful: on the second day VS Code runs with the suite and at least one bundled extension installed, at most once per day across all windows, 10 seconds after startup, and never while an earlier one is still open in another window. Changing the clock or timezone does not make it appear sooner, and unreadable stored values are reset instead of blocking it. **Rate on Marketplace** / **Rate on Open VSX** open the review page and end the reminder, **Not now** (or closing it) brings it back after 10 more days of use, **Don’t ask again** ends it. This is the suite's first runtime code: plain JavaScript with no dependencies, activated on `onStartupFinished`, English only, with `node --test` unit tests that are not shipped in the `.vsix` (`src/ratePrompt.js`, `src/extension.js`, `test/`, `package.json`, `.vscodeignore`, `README.md`).
 - **Release history links to saropa.com** — the changelog header, every released version and the README now link to the full release history on saropa.com (`CHANGELOG.md`, `README.md`, `scripts/modules/version.py`).
 
 ### Changed
@@ -31,7 +31,8 @@ hand when writing a numbered heading yourself. [Unreleased] has no link.
 - **Changelog included in the extension package** — `CHANGELOG.md` is no longer listed in `.vscodeignore`, so the extension's Changelog tab shows the release history (`.vscodeignore`).
 - **Extension homepage** — now points to https://saropa.com/developers/ (`package.json`).
 - **Claude Code files excluded from the .vsix** — `.claude/**` is now listed in `.vscodeignore`, so project-level Claude Code config is no longer shipped in the extension package (`.vscodeignore`).
-- **Smaller extension package** — internal folders (`bugs/`, `plans/`, `.saropa/`, `.vscode/`) and the README screenshots are no longer shipped in the `.vsix`. Screenshots still display because the README loads them from GitHub (`.vscodeignore`).
+- **Lockfile version** — `package-lock.json` now carries the package version (it still said 1.0.4) (`package-lock.json`).
+- **Smaller extension package** — internal folders (`bugs/`, `plans/`, `.saropa/`, `.vscode/`), the README screenshots and the unused `images/icon-hierarchy.svg` are no longer shipped in the `.vsix`. Screenshots still display because the README loads them from GitHub (`.vscodeignore`).
 
 ### Fixed
 

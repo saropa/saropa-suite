@@ -14,6 +14,8 @@ plans/**
 .vscode/**
 # The packaged README loads these from GitHub, so the copies are dead weight
 images/screenshots/**
+# Source artwork not referenced by README, CHANGELOG or package.json
+images/icon-hierarchy.svg
 .git/**
 .gitignore
 .vscodeignore
