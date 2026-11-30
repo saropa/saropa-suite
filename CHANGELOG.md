@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- cspell:disable -->
 
+## [Unreleased]
+
+### Changed
+
+- **Claude Code files excluded from the .vsix** — `.claude/**` is now listed in `.vscodeignore`, so project-level Claude Code config is no longer shipped in the extension package (`.vscodeignore`).
+
 ## [1.1.0]
 
 ### Changed

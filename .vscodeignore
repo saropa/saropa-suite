@@ -1,6 +1,8 @@
 # Development files — excluded from the .vsix package
 scripts/**
 reports/**
+# Claude Code project config and local session files; not needed at runtime
+.claude/**
 .git/**
 .gitignore
 .vscodeignore
