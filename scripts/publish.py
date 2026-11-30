@@ -17,6 +17,7 @@ This is the entry point.  All logic lives in scripts/modules/:
     npm_tools.py           — auto-install/update of vsce and ovsx
     auth.py                — PAT validation for Marketplace and Open VSX
     checks.py              — pre-flight validation (package.json, icon, etc.)
+    codeless.py            — permanent block on code in the pack (no skip)
     version.py             — version sync from CHANGELOG.md
     git.py                 — commit, push, and tag releases
     packaging.py           — vsce package
@@ -74,6 +75,7 @@ from scripts.modules.checks import (
     check_vscodeignore,
     load_package_json,
 )
+from scripts.modules.codeless import check_codeless
 from scripts.modules.color import bold, dim
 from scripts.modules.git import commit_all_and_push, tag_version
 from scripts.modules.log import (
@@ -266,6 +268,13 @@ def main() -> None:
         heading("Tool setup")
         check_node_version(cwd=ROOT)
         ensure_vsce(cwd=ROOT)
+
+        # ---- Code-less guard ---------------------------------------------- #
+        # Runs for dry and real runs alike, ahead of every step that
+        # packages, edits, commits or publishes. No flag skips it: shipped
+        # code makes VS Code warn users and block the automatic update.
+        heading("Code-less check")
+        check_codeless(load_package_json(PACKAGE_JSON), ROOT)
 
         # ---- Authenticate ------------------------------------------------- #
         # Check PATs early.  If VSCE_PAT is missing or invalid the script

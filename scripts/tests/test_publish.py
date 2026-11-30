@@ -16,7 +16,7 @@ from subprocess import CompletedProcess
 from unittest import mock
 
 from scripts import publish
-from scripts.modules import checks, color, git, version
+from scripts.modules import checks, codeless, color, git, version
 
 # CRLF on purpose: a rewrite that normalized endings would show up as a change.
 RELEASED = (
@@ -91,6 +91,8 @@ class PublishTestCase(unittest.TestCase):
         self.commands: list[list[str]] = []
         self.patch(git, "run", side_effect=self.fake_run)
         self.patch(checks, "run", side_effect=self.fake_run)
+        # The code-less guard stays real too; only its listings are faked.
+        self.patch(codeless, "run", side_effect=self.fake_run)
         # Last line of defense against any unmocked subprocess.
         self.patch(publish.subprocess, "run", side_effect=AssertionError)
         self.patch(publish.subprocess, "Popen", side_effect=AssertionError)
@@ -109,6 +111,9 @@ class PublishTestCase(unittest.TestCase):
         self.commands.append(cmd)
         # A dirty tree makes a real commit path issue add/commit, not skip it.
         out = " M file" if cmd[:2] == ["git", "status"] else ""
+        # The code-less guard rejects an empty listing, so name one file.
+        if cmd[:2] in (["vsce", "ls"], ["git", "ls-files"]):
+            out = "package.json"
         return CompletedProcess(cmd, 0, stdout=out, stderr="")
 
     def project(self, changelog: str, pkg_version: str = "1.1.0") -> None:
@@ -151,10 +156,15 @@ class DryRunTests(PublishTestCase):
             if cmd[0] == "git":
                 self.assertIn(
                     cmd[1:3],
-                    (["rev-parse", "--is-inside-work-tree"], ["tag", "--list"]),
+                    (
+                        ["rev-parse", "--is-inside-work-tree"],
+                        ["tag", "--list"],
+                        ["ls-files", "-z"],  # code-less guard, read-only
+                    ),
                 )
             else:
-                self.assertEqual(cmd[:2], ["vsce", "show"])
+                # Both vsce commands only read.
+                self.assertIn(cmd[:2], (["vsce", "show"], ["vsce", "ls"]))
         for name in (
             "ensure_ovsx",
             "check_vsce_pat",
@@ -237,6 +247,26 @@ class DryRunTests(PublishTestCase):
             self.main("--dry-run")
         self.assertEqual(self.snapshot(), before)
         self.mocks["package_extension"].assert_not_called()
+
+
+class CodelessBlockTests(PublishTestCase):
+    """Code in the pack stops dry and real runs before any release step."""
+
+    def test_main_entry_stops_both_modes(self) -> None:
+        """No file edit, command, package or publish follows the failure."""
+        for argv in (["--dry-run"], []):
+            with self.subTest(argv=argv):
+                self.project(UNRELEASED)
+                pkg = json.loads(self.package_json.read_text(encoding="utf-8"))
+                pkg["main"] = "./x"
+                self.package_json.write_text(json.dumps(pkg), encoding="utf-8")
+                before = self.snapshot()
+                with self.assertRaises(SystemExit):
+                    self.main(*argv)
+                self.assertEqual(self.snapshot(), before)
+                self.assertEqual(self.commands, [])
+                self.mocks["package_extension"].assert_not_called()
+                self.mocks["publish_to_marketplace"].assert_not_called()
 
 
 class FullPublishTests(PublishTestCase):

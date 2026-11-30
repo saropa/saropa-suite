@@ -5,6 +5,7 @@ reports/**
 node_modules/**
 # Claude Code project config and local session files
 .claude/**
+CLAUDE.md
 # Internal notes and local editor/tool state; they can name private projects
 bugs/**
 plans/**

@@ -29,6 +29,10 @@ Updating from 1.1.0 or earlier, VS Code no longer asks to confirm that the updat
 
 - **Rating message** — the suite contains no code. The rating and issue report links are in the README (`src/extension.js`, `package.json`, `README.md`).
 
+### Added
+
+- **Code-less check** — publishing stops if the pack contains code (`scripts/publish.py`, `scripts/modules/codeless.py`).
+
 ## [1.2.2]
 
 This release lets **Not now** bring the rating request back later and adds issue and store page links to it. [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-2-2)

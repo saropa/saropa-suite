@@ -44,7 +44,7 @@ No numeric IDs in either scheme — the description is the identity. Check exist
 
 ### Positive attribution (required)
 
-The suite repo owns exactly three things: the **pack manifest** (`package.json`), the **publish toolchain** (`scripts/`), and the **docs**. If the symptom is not in one of those, it is a member-extension bug.
+The suite repo owns exactly three things: the **pack manifest** (`package.json`), the **publish toolchain** (`scripts/`), and the **docs**. Saropa Suite ships no code, ever: no `main`, `browser`, `activationEvents`, `contributes` or `.js`/`.cjs`/`.mjs`; rating requests live in the README only. If the symptom is not in one of those, it is a member-extension bug.
 
 ```bash
 # Does the suite manifest reference the thing? (extension IDs, version, metadata, icon)
