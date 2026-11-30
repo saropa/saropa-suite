@@ -54,7 +54,7 @@ Installing the full Saropa Suite unlocks native, cross-extension APIs that drama
 
 ## 🛠️ What's Included
 
-### <img src="images/icon_saropa_log_capture.png" width="28" align="top"> [Saropa Capture](https://marketplace.visualstudio.com/items?itemName=saropa.saropa-capture)
+### <img src="images/icon_saropa_log_capture.png" width="28" align="top"> [Saropa Capture](https://marketplace.visualstudio.com/items?itemName=saropa.saropa-log-capture)
 **Persistent debug logging.** Saves every debug session to searchable log files instead of losing the Debug Console when you stop. Works with any debug adapter, with a fast log viewer, error classification, Crashlytics and Vitals, SQL diagnostics, session comparison and replay, and rich exports. [Full README](https://github.com/saropa/saropa-log-capture/blob/main/README.md)
 
 <img src="images/screenshots/20260414_project_log_view.png" alt="Log viewer with colored severity markers" width="450">
