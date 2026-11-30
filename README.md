@@ -92,7 +92,20 @@ A pure Dart **library**, not a VS Code extension, so it is not bundled in the in
 
 ---
 
+## ⭐ Rating Reminder
+
+Saropa Suite itself adds one small behavior on top of the bundled extensions: a one-time "please rate" notification. It appears on the second day VS Code runs with the suite and at least one bundled extension installed, at most once per day across all windows, and never while VS Code is starting up.
+
+* **Rate on Marketplace** / **Rate on Open VSX** — opens that review page; the reminder never returns.
+* **Not now** (or closing the notification) — the reminder returns after 10 more days of use.
+* **Don’t ask again** — the reminder never returns.
+
+To stop the reminder, choose **Don’t ask again**; there is no need to disable the suite. The reminder makes no network calls and stores only its own counters in VS Code's extension storage.
+
+---
+
 ## 💬 Contact & License
 
 **Email:** [saropa.suite@saropa.com](mailto:saropa.suite@saropa.com)  
+**Changelog:** [Full release history](https://saropa.com/developers/saropa-suite/changelog/)  
 **License:** [MIT](LICENSE)

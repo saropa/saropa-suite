@@ -1,0 +1,290 @@
+"""Tests for CHANGELOG handling in the publish toolchain.
+
+Run from the repository root:
+    python -m unittest discover -s scripts/tests -t .
+"""
+
+import re
+import tempfile
+import unittest
+from pathlib import Path
+from subprocess import CompletedProcess
+from unittest import mock
+
+from scripts.modules import checks, version
+
+# Repository root, used to check the real CHANGELOG.md against the convention.
+ROOT = Path(__file__).resolve().parents[2]
+
+# Mirrors the real header: blockquote plus a maintenance comment that mentions
+# the heading names, none of which may be mistaken for a heading.
+HEADER = (
+    "# Changelog\n\n"
+    f"> Full release history: <{version.CHANGELOG_PAGE_URL}>\n\n"
+    "<!--\n"
+    "[Unreleased] has no link. Headings look like [9.9.9].\n"
+    "-->\n\n"
+)
+
+
+def _released(number: str) -> str:
+    """Build a released section in the shape the convention requires."""
+    return (
+        f"## [{number}]\n\n{version.release_link_line(number)}\n\n"
+        "### Changed\n\n- Something.\n"
+    )
+
+
+class ChangelogTestCase(unittest.TestCase):
+    """Shared temp-file setup; silences the toolchain's console output."""
+
+    def setUp(self) -> None:
+        # A throwaway directory so no test ever touches the real changelog.
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.path = Path(tmp.name) / "CHANGELOG.md"
+        # The log helpers print to the terminal; keep test output readable.
+        patcher = mock.patch("builtins.print")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def write(self, text: str) -> None:
+        """Write the changelog under test."""
+        self.path.write_text(text, encoding="utf-8")
+
+    def read(self) -> str:
+        """Read the changelog back after the code under test ran."""
+        return self.path.read_text(encoding="utf-8")
+
+
+class LinkLineTests(unittest.TestCase):
+    """The anchor format must match what saropa.com generates."""
+
+    def test_anchor_replaces_every_dot(self) -> None:
+        """Spelled out in full so a typo in the URL constant is caught."""
+        self.assertEqual(
+            version.release_link_line("9.8.3"),
+            "[saropa.com](https://saropa.com/developers/saropa-suite/"
+            "changelog/#v9-8-3)",
+        )
+
+
+class ReadVersionTests(ChangelogTestCase):
+    """The header note and link lines must not disturb version parsing."""
+
+    def test_skips_header_note_and_unreleased(self) -> None:
+        """Neither the header note nor [Unreleased] is the version."""
+        self.write(HEADER + "## [Unreleased]\n\n- New.\n\n" + _released("1.1.0"))
+        self.assertEqual(version.read_changelog_version(self.path), "1.1.0")
+
+    def test_accepts_dated_heading(self) -> None:
+        """A date suffix on a heading must not hide its version."""
+        self.write(HEADER + "## [2.0.1] - 2026-04-14\n")
+        self.assertEqual(version.read_changelog_version(self.path), "2.0.1")
+
+    def test_no_version_heading_exits(self) -> None:
+        """Publishing with no numbered release must stop, not guess."""
+        # fatal() ends the process, which surfaces here as SystemExit.
+        self.write(HEADER + "## [Unreleased]\n\n- New.\n")
+        with self.assertRaises(SystemExit):
+            version.read_changelog_version(self.path)
+
+
+class PromoteTests(ChangelogTestCase):
+    """promote_unreleased: link insertion and bullet detection."""
+
+    def test_inserts_link_line_under_new_heading(self) -> None:
+        """A promoted release opens with the link to its anchor."""
+        old = _released("1.1.0")
+        self.write(HEADER + "## [Unreleased]\n\n### Added\n\n- New.\n\n" + old)
+        self.assertEqual(version.promote_unreleased(self.path), "1.1.1")
+        # Whole-file comparison: header and older releases stay untouched.
+        self.assertEqual(
+            self.read(),
+            HEADER
+            + "## [1.1.1]\n\n"
+            + version.release_link_line("1.1.1")
+            + "\n\n### Added\n\n- New.\n\n"
+            + old,
+        )
+
+    def test_bump_level_drives_anchor(self) -> None:
+        """The anchor must follow --bump, not assume a patch release."""
+        self.write(HEADER + "## [Unreleased]\n\n- New.\n\n" + _released("1.1.0"))
+        self.assertEqual(version.promote_unreleased(self.path, "minor"), "1.2.0")
+        self.assertIn("#v1-2-0)", self.read())
+
+    def test_rerun_changes_nothing(self) -> None:
+        """A retried publish must not bump again or add a second link."""
+        self.write(HEADER + "## [Unreleased]\n\n- New.\n\n" + _released("1.1.0"))
+        version.promote_unreleased(self.path)
+        first = self.read()
+        # Nothing is left to promote, so the second run must be a no-op.
+        self.assertIsNone(version.promote_unreleased(self.path))
+        self.assertEqual(self.read(), first)
+        self.assertEqual(first.count(version.release_link_line("1.1.1")), 1)
+
+    def test_hand_written_link_is_not_duplicated(self) -> None:
+        """A correct link written early must not appear twice."""
+        link = version.release_link_line("1.1.1")
+        self.write(
+            HEADER + f"## [Unreleased]\n\n{link}\n\n- New.\n\n" + _released("1.1.0")
+        )
+        version.promote_unreleased(self.path)
+        self.assertEqual(self.read().count(link), 1)
+
+    def test_link_line_alone_is_not_an_entry(self) -> None:
+        """A bare link must not release an otherwise empty section."""
+        text = (
+            HEADER
+            + f"## [Unreleased]\n\n{version.release_link_line('1.1.1')}\n\n"
+            + _released("1.1.0")
+        )
+        self.write(text)
+        self.assertIsNone(version.promote_unreleased(self.path))
+        self.assertEqual(self.read(), text)
+
+    def test_wrong_version_link_is_replaced(self) -> None:
+        """A guessed version in a hand-written link must not survive."""
+        old = _released("1.1.0")
+        wrong = version.release_link_line("2.0.0")
+        self.write(HEADER + f"## [Unreleased]\n\n{wrong}\n\n- New.\n\n" + old)
+        version.promote_unreleased(self.path)
+        # Whole-file comparison also proves older releases keep their links.
+        link = version.release_link_line("1.1.1")
+        self.assertEqual(
+            self.read(), HEADER + f"## [1.1.1]\n\n{link}\n\n- New.\n\n" + old
+        )
+
+    def test_lower_link_is_moved_under_heading(self) -> None:
+        """A correct link lower in the section must end up at its top."""
+        old = _released("1.1.0")
+        link = version.release_link_line("1.1.1")
+        self.write(HEADER + f"## [Unreleased]\n\n- New.\n\n{link}\n\n" + old)
+        version.promote_unreleased(self.path)
+        self.assertEqual(
+            self.read(), HEADER + f"## [1.1.1]\n\n{link}\n\n- New.\n\n" + old
+        )
+
+    def test_link_inside_a_bullet_is_kept(self) -> None:
+        """Only standalone link lines are removed, never entry text."""
+        entry = f"- See {version.release_link_line('1.1.0')} for details."
+        self.write(HEADER + f"## [Unreleased]\n\n{entry}\n\n" + _released("1.1.0"))
+        version.promote_unreleased(self.path)
+        self.assertIn(entry, self.read())
+
+    def test_line_endings_are_preserved(self) -> None:
+        """CRLF and LF files must both promote without changing endings."""
+        old = _released("1.1.0")
+        wrong = version.release_link_line("2.0.0")
+        link = version.release_link_line("1.1.1")
+        source = HEADER + f"## [Unreleased]\n\n- New.\n\n{wrong}\n\n" + old
+        expected = HEADER + f"## [1.1.1]\n\n{link}\n\n- New.\n\n" + old
+        for ending in ("\r\n", "\n"):
+            with self.subTest(ending=repr(ending)):
+                # Bytes in and out, so no platform translation hides a change.
+                self.path.write_bytes(source.replace("\n", ending).encode("utf-8"))
+                self.assertEqual(version.promote_unreleased(self.path), "1.1.1")
+                self.assertEqual(
+                    self.path.read_bytes(),
+                    expected.replace("\n", ending).encode("utf-8"),
+                )
+                # The pre-commit guard must accept the result as well.
+                version.check_release_link(self.path, "1.1.1")
+
+    def test_no_unreleased_heading(self) -> None:
+        """With nothing to promote, the caller needs None back."""
+        self.write(HEADER + _released("1.1.0"))
+        self.assertIsNone(version.promote_unreleased(self.path))
+
+
+class CheckReleaseLinkTests(ChangelogTestCase):
+    """check_release_link: the guard that runs before commit and push."""
+
+    def assert_rejected(self, body: str) -> None:
+        """Write *body* and require the guard to abort for 1.1.0."""
+        self.write(HEADER + body)
+        with self.assertRaises(SystemExit):
+            version.check_release_link(self.path, "1.1.0")
+
+    def test_accepts_already_linked_release(self) -> None:
+        """A republish with nothing promoted must not false-fail."""
+        self.write(HEADER + _released("1.1.0"))
+        self.assertIsNone(version.promote_unreleased(self.path))
+        version.check_release_link(self.path, "1.1.0")
+
+    def test_accepts_dated_heading_and_crlf(self) -> None:
+        """A date suffix or Windows endings must not cause a false abort."""
+        link = version.release_link_line("1.1.0")
+        text = HEADER + f"## [1.1.0] - 2026-04-14\n\n{link}\n"
+        self.path.write_bytes(text.replace("\n", "\r\n").encode("utf-8"))
+        version.check_release_link(self.path, "1.1.0")
+
+    def test_rejects_missing_link(self) -> None:
+        """A hand-written heading without a link must stop the publish."""
+        self.assert_rejected("## [1.1.0]\n\n- New.\n\n" + _released("1.0.0"))
+
+    def test_rejects_wrong_version_link(self) -> None:
+        """A link copied from another release must stop the publish."""
+        wrong = version.release_link_line("1.0.0")
+        self.assert_rejected(f"## [1.1.0]\n\n{wrong}\n\n- New.\n")
+
+    def test_rejects_link_lower_in_section(self) -> None:
+        """The section has to open with the link, not merely contain it."""
+        link = version.release_link_line("1.1.0")
+        self.assert_rejected(f"## [1.1.0]\n\n- New.\n\n{link}\n")
+
+    def test_rejects_empty_section_before_linked_one(self) -> None:
+        """The next release's content must not satisfy an empty section."""
+        self.assert_rejected("## [1.1.0]\n\n" + _released("1.0.0"))
+
+    def test_rejects_missing_heading(self) -> None:
+        """A version with no section at all has no link to publish."""
+        self.assert_rejected(_released("1.0.0"))
+
+
+class ChecksUnaffectedTests(ChangelogTestCase):
+    """checks.py never parses the changelog; it only receives the version."""
+
+    def test_tag_check_gets_the_parsed_version(self) -> None:
+        """Link lines must not change which tag is looked up."""
+        self.write(HEADER + _released("1.1.0"))
+        parsed = version.read_changelog_version(self.path)
+        # Fake git: succeed and report no existing tag.
+        fake = CompletedProcess(args=[], returncode=0, stdout="", stderr="")
+        with mock.patch.object(checks, "run", return_value=fake) as run:
+            checks.check_git_tag_conflict(parsed, cwd=ROOT)
+        # The last call is the tag lookup built from the parsed version.
+        self.assertEqual(run.call_args.args[0], ["git", "tag", "--list", "v1.1.0"])
+
+
+class RepositoryChangelogTests(unittest.TestCase):
+    """Guards the committed file, including headings written by hand."""
+
+    def setUp(self) -> None:
+        self.text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+
+    def test_every_release_opens_with_its_link(self) -> None:
+        """A hand-written heading in the real file needs its link."""
+        releases = list(
+            re.finditer(r"^## \[(\d+\.\d+\.\d+)\].*$", self.text, re.MULTILINE)
+        )
+        # Guard against the loop passing vacuously.
+        self.assertGreater(len(releases), 0)
+        for match in releases:
+            number = match.group(1)
+            with self.subTest(version=number):
+                expected = "\n\n" + version.release_link_line(number) + "\n"
+                self.assertTrue(self.text[match.end() :].startswith(expected))
+
+    def test_header_links_full_history(self) -> None:
+        """Mirrored copies need the header link outside any release."""
+        # Everything before the first level-2 heading is the header.
+        header = self.text.split("\n## [", 1)[0]
+        self.assertIn(
+            f"> Full release history: <{version.CHANGELOG_PAGE_URL}>", header
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

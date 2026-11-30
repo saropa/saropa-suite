@@ -5,6 +5,11 @@ The latest ## [x.y.z] heading in CHANGELOG.md determines the version.
 If package.json disagrees, it is updated to match.  Only the "version"
 field is touched — the rest of package.json is preserved byte-for-byte
 to avoid reformatting.
+
+Every released changelog section also opens with a link back to its entry
+on saropa.com, so mirrored copies of the text (GitHub, Marketplace, Open
+VSX) point search engines at the original.  promote_unreleased() writes it
+and check_release_link() verifies it before anything is committed.
 """
 
 import re
@@ -13,6 +18,34 @@ from pathlib import Path
 from scripts.modules.log import fatal, info, success
 
 from scripts.modules.color import bold, yellow
+
+# The one place the tooling spells the public changelog URL; per-release
+# links are this page plus a version anchor.
+CHANGELOG_PAGE_URL = "https://saropa.com/developers/saropa-suite/changelog/"
+
+
+def release_link_line(version: str) -> str:
+    """Return the line that opens a released changelog section.
+
+    The anchor must match the ids saropa.com generates: "v" plus the
+    version with every dot replaced by a hyphen (1.1.0 -> #v1-1-0).
+    The line is deliberately not a bullet, so it never counts as a
+    release entry when deciding whether a section has anything to ship.
+    """
+    anchor = "v" + version.replace(".", "-")
+    return f"[saropa.com]({CHANGELOG_PAGE_URL}#{anchor})"
+
+
+# Any whole line that is a release link, whatever its anchor, so a hand-written
+# link with the wrong version is found too.  Links inside a bullet or sentence
+# do not match.  The blank lines that follow are consumed with it so removing
+# one leaves no double gap.
+_STANDALONE_LINK_RE = re.compile(
+    r"^[ \t]*\[saropa\.com\]\("
+    + re.escape(CHANGELOG_PAGE_URL)
+    + r"#v[^)\s]*\)[ \t]*$\n?(?:[ \t]*\n)*",
+    re.MULTILINE,
+)
 
 
 def read_changelog_version(changelog_path: Path) -> str:
@@ -78,6 +111,11 @@ def promote_unreleased(changelog_path: Path, bump: str = "patch") -> str | None:
       2. Computes the next version by bumping the latest released version
          (the first ``## [x.y.z]`` heading) at *bump* level.
       3. Renames the Unreleased heading to ``## [x.y.z]`` in place.
+      4. Removes any standalone saropa.com release link from the section
+         (wrong version, or placed lower down) and writes the correct one
+         directly under the new heading.
+
+    The file's line endings (LF or CRLF) are preserved.
 
     No empty ``## [Unreleased]`` placeholder is left behind — an empty
     heading sitting directly above the new version is noise. The next
@@ -88,7 +126,14 @@ def promote_unreleased(changelog_path: Path, bump: str = "patch") -> str | None:
     promote (no Unreleased heading, or it has no entries) — in which case
     the caller falls back to the existing latest version.
     """
-    content = changelog_path.read_text(encoding="utf-8")
+    # newline="" returns the endings untranslated so they can be detected and
+    # written back unchanged; read_text() would silently convert them to the
+    # platform default on write, rewriting every line of the file.
+    with open(changelog_path, encoding="utf-8", newline="") as fh:
+        raw = fh.read()
+    newline = "\r\n" if "\r\n" in raw else "\n"
+    # All matching below works on "\n" only.
+    content = raw.replace("\r\n", "\n")
 
     # Locate the Unreleased heading. Case-insensitive so "[unreleased]"
     # written by hand still matches.
@@ -114,17 +159,68 @@ def promote_unreleased(changelog_path: Path, bump: str = "patch") -> str | None:
     latest = read_changelog_version(changelog_path)
     new_version = _bump(latest, bump)
 
-    # Rename the Unreleased heading to the new version in place. No empty
-    # placeholder is seeded — the next release writes its own heading.
-    replacement = f"## [{new_version}]"
-    content = content[: heading_match.start()] + replacement + content[heading_match.end():]
-    changelog_path.write_text(content, encoding="utf-8")
+    # The anchor depends on the version, which is only known now, so the link
+    # is written at promotion time.  Any link already in the section is dropped
+    # first: a hand-written one can name the wrong version, and a correct one
+    # lower down would still leave the section not opening with it.
+    section = _STANDALONE_LINK_RE.sub("", body).lstrip("\n")
+
+    # Rename the Unreleased heading to the new version in place, with the link
+    # as its own paragraph directly below.  No empty placeholder is seeded —
+    # the next release writes its own heading.
+    content = (
+        content[: heading_match.start()]
+        + f"## [{new_version}]\n\n{release_link_line(new_version)}\n\n"
+        + section
+        # Everything from the next "## " heading on is left untouched.
+        + content[body_start + len(body) :]
+    )
+    # newline= translates each "\n" back to the file's original ending.
+    with open(changelog_path, "w", encoding="utf-8", newline=newline) as fh:
+        fh.write(content)
 
     success(
         f"Promoted CHANGELOG [Unreleased] -> [{new_version}] "
         f"({bump} bump from {latest})"
     )
     return new_version
+
+
+def check_release_link(changelog_path: Path, version: str) -> None:
+    """Abort unless the section for *version* opens with its release link.
+
+    promote_unreleased() writes the link, but a numbered heading written by
+    hand can omit it or point at another version.  This runs before anything
+    is committed or pushed, so the mistake never reaches a published copy.
+    It reads the file only, so it passes for an already-linked release when
+    nothing was promoted.
+
+    Args:
+        changelog_path: Absolute path to CHANGELOG.md.
+        version: The version about to be published, e.g. "1.0.1".
+    """
+    # Universal newlines make CRLF and LF files read the same here.
+    content = changelog_path.read_text(encoding="utf-8")
+
+    # The heading may carry a suffix such as " - 2026-04-14".
+    heading_match = re.search(
+        rf"^##[ \t]+\[{re.escape(version)}\].*$", content, re.MULTILINE
+    )
+    if heading_match is None:
+        fatal(f"CHANGELOG.md has no ## [{version}] heading.")
+
+    # Blank lines after the heading are allowed; the first line with text is
+    # what the section opens with.
+    expected = release_link_line(version)
+    after = content[heading_match.end() :].lstrip()
+    first_line = after.split("\n", 1)[0].rstrip()
+    if first_line != expected:
+        fatal(
+            f"CHANGELOG.md section [{version}] does not open with its release link.\n"
+            f"  Add this line directly under the ## [{version}] heading:\n"
+            f"    {expected}"
+        )
+    success(f"CHANGELOG.md [{version}] opens with its saropa.com link.")
 
 
 def sync_version_from_changelog(

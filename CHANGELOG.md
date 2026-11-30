@@ -7,10 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- cspell:disable -->
 
+> Full release history: <https://saropa.com/developers/saropa-suite/changelog/>
+
+<!--
+Every released version opens with its own line linking to saropa.com:
+[saropa.com](https://saropa.com/developers/saropa-suite/changelog/#vX-Y-Z)
+The anchor is "v" plus the version with dots replaced by hyphens.
+The publish script adds the line when it promotes [Unreleased]; add it by
+hand when writing a numbered heading yourself. [Unreleased] has no link.
+-->
+
 ## [Unreleased]
+
+### Added
+
+- **Release history links to saropa.com** — the changelog header, every released version and the README now link to the full release history on saropa.com (`CHANGELOG.md`, `README.md`, `scripts/modules/version.py`).
 
 ### Changed
 
+- **Changelog included in the extension package** — `CHANGELOG.md` is no longer listed in `.vscodeignore`, so the extension's Changelog tab shows the release history (`.vscodeignore`).
+- **Extension homepage** — now points to https://saropa.com/developers/ (`package.json`).
 - **Claude Code files excluded from the .vsix** — `.claude/**` is now listed in `.vscodeignore`, so project-level Claude Code config is no longer shipped in the extension package (`.vscodeignore`).
 - **Smaller extension package** — internal folders (`bugs/`, `plans/`, `.saropa/`, `.vscode/`) and the README screenshots are no longer shipped in the `.vsix`. Screenshots still display because the README loads them from GitHub (`.vscodeignore`).
 
@@ -21,11 +37,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.1.0]
 
+[saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-1-0)
+
 ### Changed
 
 - **README updated for upstream renames** — Saropa Log Capture is now **Saropa Capture** (v9.8.0; the extension ID stays `saropa.saropa-log-capture`) and Saropa Chat Explorer is now **Saropa Chats** (ID unchanged). Names, Marketplace link, integration bullets and the architecture diagram updated; Lints rule count raised to 2,300+ (`README.md`). Added Workspace and Chats screenshots (`images/screenshots/`). README condensed: each member now has a short summary and a link to its own README. README: Saropa Drift Advisor renamed to Saropa Drift (extension ID `saropa.drift-viewer` unchanged; `package.json` description updated). README feature lists refreshed from each member's changelog: Capture (signal-delta API, export redaction, settings migration), Lints (rule disable from Rules & Tiers, scan flags), Drift (SQL Console, column-name suppression), Workspace (Release Board, HubGrid), Chats (Activity diagram, New session, Clean up, simplified Account & Usage). Description updated (`package.json`). The pack keeps `saropa.saropa-log-capture`: `saropa.saropa-capture` was an accidental duplicate listing that has been unpublished (Capture bug 127), so bundling it would install nothing.
 
 ## [1.0.9]
+
+[saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-9)
 
 ### Added
 
@@ -33,17 +53,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.0.8]
 
+[saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-8)
+
 ### Added
 
 - **Saropa Workspace added to the suite** — `saropa.saropa-workspace` is now bundled in `extensionPack`, making the suite a four-extension install. Saropa Workspace is a project-aware launcher: pin any file or script as a favorite (single-click opens, double-click runs), with project/global scopes, scheduling, auto-detected recipes, groups, and run-target inference. The README "What's Included" section, "Better Together" integrations, suite description, keywords, and architecture diagram were updated to include it, and its icon was added to `images/` (`package.json`, `README.md`, `images/icon_saropa_workspace.png`).
 
 ## [1.0.7]
 
+[saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-7)
+
 ### Changed
 
 - **Version promotion no longer leaves an empty `[Unreleased]` placeholder** — when promoting `## [Unreleased]` to a numbered release, the publish script now renames the heading in place instead of seeding a fresh empty `## [Unreleased]` above the new version. An empty heading directly above the latest release was noise; the next release's changes get a new `## [Unreleased]` heading when they are written (`scripts/modules/version.py`).
 
 ## [1.0.6]
+
+[saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-6)
 
 ### Added
 
@@ -60,6 +86,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.0.5]
 
+[saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-5)
+
 ### Changed
 
 - **Reorganized image assets** — moved screenshots from `assets/screenshots/` to `images/screenshots/` and removed the `assets/` folder. All images now live under a single `images/` directory.
@@ -67,6 +95,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **New suite icon** — hierarchy diagram icon replacing the previous log-viewer style icon, with SVG source and Python conversion script (`scripts/svg_to_png.py`).
 
 ## [1.0.4]
+
+[saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-4)
 
 ### Added
 
@@ -81,12 +111,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.0.3]
 
+[saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-3)
+
 ### Changed
 
 - **CHANGELOG.md is now the version source of truth** — the publish script reads the first `## [x.y.z]` heading from CHANGELOG.md and automatically syncs package.json to match. The `--patch`, `--minor`, and `--major` flags have been removed.
 - **Git commit & push before publish** — the script now commits all outstanding changes and pushes to the remote before publishing. After a successful publish, an annotated `vX.Y.Z` tag is created and pushed.
 
 ## [1.0.2]
+
+[saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-2)
 
 ### Added
 
@@ -101,6 +135,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Publishing docs moved to CONTRIBUTING.md** — publish script usage, environment variables, and requirements are now in a separate contributor document.
 
 ## [1.0.1]
+
+[saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-1)
 
 ### Added
 
@@ -131,6 +167,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Publish script now uses `shell=True` on Windows to resolve `.cmd` wrappers (fixes `FileNotFoundError` when running vsce on Windows).
 
 ## [1.0.0]
+
+[saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-0)
 
 ### Added
 

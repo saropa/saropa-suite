@@ -23,6 +23,22 @@ The script handles everything automatically:
 - Commits the version sync and creates a `vX.Y.Z` git tag after publish
 - Writes a full log to `reports/<yyyymmdd>/<datetime>_publish.log`
 
+## Changelog
+
+`CHANGELOG.md` ships in the `.vsix` and links back to saropa.com:
+
+- The header carries `Full release history: <https://saropa.com/developers/saropa-suite/changelog/>`.
+- Every released version opens with its own line, `[saropa.com](https://saropa.com/developers/saropa-suite/changelog/#vX-Y-Z)`. The anchor is `v` plus the version with dots replaced by hyphens (`1.1.0` becomes `#v1-1-0`).
+- `## [Unreleased]` has no link. The publish script adds the line when it promotes that section; add it by hand when writing a numbered heading yourself.
+- On promotion, any standalone saropa.com release link already in the section is replaced by the correct one under the new heading.
+- The publish script (including `--dry-run`) aborts before committing or pushing if the section being published does not open with its link line.
+
+Run the tooling tests from the repository root:
+
+```bash
+python -m unittest discover -s scripts/tests -t .
+```
+
 ## Environment variables
 
 | Variable | Required? | Purpose |
