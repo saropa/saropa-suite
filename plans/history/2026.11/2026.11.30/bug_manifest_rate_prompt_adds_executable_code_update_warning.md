@@ -400,7 +400,8 @@ As filed against 1.2.0:
 
 The owner decided to remove all code and block it permanently. Release 1.2.3 returns the suite to a code-less extension pack (`e7caa9a`); the rating and issue report links are in `README.md`. A publish-time check rejects code in the manifest or the shipped files (`a2ecce5`).
 
+Verified later on 2026-11-30: the VS Code Marketplace and Open VSX both serve 1.2.3, and tag `v1.2.3` is on origin.
+
 Unverified:
 
-- Store availability of 1.2.3. A check made for this closure found neither store serving it yet. `reports/20261130/20261130_105349_publish.log` (finished 11:00 AM) records "VS Code Marketplace shows v1.2.3". Open VSX has no confirmation.
 - The disappearance of the update warning has not been seen in a live VS Code instance.
