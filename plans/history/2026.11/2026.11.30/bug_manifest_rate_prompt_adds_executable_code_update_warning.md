@@ -1,13 +1,16 @@
 # BUG: package.json `main` makes VS Code stop 1.2.0 updates with an "executable code" warning
 
-**Status: Fix Ready**
+**Status: Closed**
 
 <!-- Status values: Open → Investigating → Fix Ready → Closed -->
 
 Created: 2026-11-30
 Component: Manifest
-File: `package.json` (lines 15-18), `src/extension.js`, `src/ratePrompt.js`
+File: `package.json` (lines 15-18), `src/extension.js`, `src/ratePrompt.js` (line numbers as of 1.2.0; both source files are since deleted)
 Severity: High
+Closed: 2026-11-30
+
+Fixed in 1.2.3: the suite is code-less (`e7caa9a`), and publishing blocks any code (`a2ecce5`). Sections from Summary through Root Cause describe 1.2.0 as it was when this report was filed.
 
 ---
 
@@ -277,7 +280,7 @@ Source: `plans/history/2026.11/2026.11.30/bug_manifest_rate_prompt_pack_without_
 
 ---
 
-## Options (owner decision; none selected)
+## Options (as presented; B selected, see Owner Decision)
 
 | Option | Warning for users still on a code-less version | Rating prompt | Trade-offs |
 |---|---|---|---|
@@ -320,13 +323,13 @@ The size of the implementation is a separate matter: the recorded decision calle
 
 ## Suggested Fix
 
-Option B: remove the code (see Owner Decision).
+Option B: remove the code (applied; see Owner Decision).
 
 ---
 
 ## Owner Decision
 
-Remove the code (option B). The suite is a code-less extension pack; the rating and issue report links are in `README.md`. This replaces the earlier decision for a simple standalone prompt (releases 1.2.1 and 1.2.2).
+Remove the code (option B). The suite is a code-less extension pack; the rating and issue report links are in `README.md`. This replaces the earlier decision for a simple standalone prompt (releases 1.2.1 and 1.2.2). Remove all code and block it permanently.
 
 ---
 
@@ -339,8 +342,14 @@ Remove the code (option B). The suite is a code-less extension pack; the rating 
 - `.vscodeignore`: comments no longer refer to runtime.
 - `README.md`: rating request text with Marketplace, Open VSX and issue links.
 - `CHANGELOG.md` (1.2.3), `bugs/ISSUE_REPORT_GUIDE.md`: updated.
+- `scripts/modules/codeless.py`, `scripts/publish.py` (`a2ecce5`): publishing stops, in dry and full runs with no skip option, if `package.json` has `main`, `browser`, `activationEvents` or `contributes`, or if a `.js`, `.cjs` or `.mjs` file is in the `.vsix` list or the repository. Tests in `scripts/tests/`.
+- `CLAUDE.md` (excluded from the `.vsix`), `CONTRIBUTING.md`: record the rule.
 
-Not published. The absence of the dialog in a live VS Code instance is unverified.
+Tagged `v1.2.3`. The absence of the dialog in a live VS Code instance is unverified.
+
+### 1.2.2 (superseded)
+
+- `src/extension.js`: **Not now** or closing the message brings the rating request back after 10 more activations; issue and store page links added.
 
 ### 1.2.1 (superseded)
 
@@ -356,7 +365,18 @@ The update confirmation for users on 1.1.0 or earlier remains; it is documented,
 
 ## Commits
 
-Related, no fix yet:
+Fix:
+
+- `e7caa9a` Make the suite a code-less extension pack again (1.2.3)
+- `a2ecce5` Block any code in the suite at publish time
+
+Superseded interim releases:
+
+- `0082f73` Replace the rating reminder with a one-time rating request (1.2.1)
+- `6c741c1` Use the friendlier rating request wording (1.2.1)
+- `46184a9` Bring the rating request back after Not now, with issue and store links (1.2.2)
+
+History that led to the defect:
 
 - `9f6f34e` docs: add bug reports for changelog backlink and pack rating prompt
 - `bd68785` feat: add the shared rating prompt to the suite pack
@@ -367,7 +387,20 @@ Related, no fix yet:
 
 ## Impact
 
+As filed against 1.2.0:
+
 - Who is affected: users with a code-less suite version installed.
 - What is blocked: automatic update to 1.2.0 and later versions that carry `main`.
 - Data risk: none found.
 - Frequency: once per user, until the user accepts the update.
+
+---
+
+## Finish Report (2026-11-30)
+
+The owner decided to remove all code and block it permanently. Release 1.2.3 returns the suite to a code-less extension pack (`e7caa9a`); the rating and issue report links are in `README.md`. A publish-time check rejects code in the manifest or the shipped files (`a2ecce5`).
+
+Unverified:
+
+- Store availability of 1.2.3. A check made for this closure found neither store serving it yet. `reports/20261130/20261130_105349_publish.log` (finished 11:00 AM) records "VS Code Marketplace shows v1.2.3". Open VSX has no confirmation.
+- The disappearance of the update warning has not been seen in a live VS Code instance.
