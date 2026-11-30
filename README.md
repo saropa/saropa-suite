@@ -94,7 +94,7 @@ A pure Dart **library**, not a VS Code extension, so it is not bundled in the in
 
 ## ⭐ Rating Request
 
-Saropa Suite asks once for a rating, with buttons that open the Marketplace or Open VSX review page. When updating from 1.1.0 or earlier, VS Code asks once to confirm because the update "introduces executable code": press **Update**.
+Saropa Suite asks for a rating on first startup, with buttons that open the Marketplace or Open VSX review page and links to the store page and issue tracker. A rate button or **Don’t ask again** ends the request; **Not now** or closing it brings it back after 10 more activations. When updating from 1.1.0 or earlier, VS Code asks once to confirm because the update "introduces executable code": press **Update**.
 
 ---
 

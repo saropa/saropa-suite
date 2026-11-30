@@ -19,6 +19,14 @@ appends the link to the summary when it promotes [Unreleased]; add it by
 hand when writing a numbered heading yourself.
 -->
 
+## [1.2.2]
+
+This release lets **Not now** bring the rating request back later and adds issue and store page links to it. [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-2-2)
+
+### Changed
+
+- **Rating request** — new wording with **View the store page** and **Report an issue** links, and **Not now** and **Don’t ask again** buttons beside the two rate buttons. It first appears on the first startup. A rate button or **Don’t ask again** ends it; **Not now** or closing it brings it back after 10 more activations. It is not shown to anyone who was asked by 1.2.1, or who ended the 1.2.0 reminder (`src/extension.js`, `README.md`).
+
 ## [1.2.1]
 
 This release replaces the rating reminder with a single, one-time request for a store rating. [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-2-1)
