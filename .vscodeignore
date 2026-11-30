@@ -3,6 +3,13 @@ scripts/**
 reports/**
 # Claude Code project config and local session files; not needed at runtime
 .claude/**
+# Internal notes and local editor/tool state; they can name private projects
+bugs/**
+plans/**
+.saropa/**
+.vscode/**
+# The packaged README loads these from GitHub, so the copies are dead weight
+images/screenshots/**
 .git/**
 .gitignore
 .vscodeignore

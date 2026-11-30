@@ -12,9 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Claude Code files excluded from the .vsix** — `.claude/**` is now listed in `.vscodeignore`, so project-level Claude Code config is no longer shipped in the extension package (`.vscodeignore`).
+- **Smaller extension package** — internal folders (`bugs/`, `plans/`, `.saropa/`, `.vscode/`) and the README screenshots are no longer shipped in the `.vsix`. Screenshots still display because the README loads them from GitHub (`.vscodeignore`).
 
 ### Fixed
 
+- **README screenshots no longer show old product names** — the Saropa Chats screenshot is replaced with a current one. The Saropa Capture, Saropa Lints and Saropa Workspace screenshots, which showed earlier product names, are removed until new ones are available (`README.md`, `images/screenshots/chats_session_manager_and_activity.png`).
 - **Saropa Capture installs with the suite again** — version 1.1.0 listed Capture under an ID that has since been unpublished, so the pack did not install it. The pack now lists `saropa.saropa-log-capture`, and the README's Capture link points to the same listing (`package.json`, `README.md`).
 
 ## [1.1.0]
