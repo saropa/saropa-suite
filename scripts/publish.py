@@ -82,6 +82,7 @@ from scripts.modules.publish_marketplace import publish as publish_to_marketplac
 from scripts.modules.publish_openvsx import publish as publish_to_openvsx
 from scripts.modules.verify_publish import poll_until_live
 from scripts.modules.version import (
+    check_release_link,
     promote_unreleased,
     sync_version_from_changelog,
 )
@@ -218,6 +219,10 @@ def main() -> None:
         current_version = sync_version_from_changelog(
             PACKAGE_JSON, CHANGELOG_PATH, current_version
         )
+
+        # Abort here, before anything is committed or pushed, if the section
+        # being published lacks its saropa.com link (a hand-written heading).
+        check_release_link(CHANGELOG_PATH, current_version)
 
         # ---- Commit & push ------------------------------------------------ #
         # Commit all outstanding changes (version sync, CHANGELOG, README,

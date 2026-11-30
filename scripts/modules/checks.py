@@ -337,10 +337,13 @@ def check_duplicate_version(publisher: str, name: str, version: str,
             published_version = data.get("version")
 
         if published_version == version:
+            # The hint names the link line too: a heading added without it is
+            # rejected by version.check_release_link() on the next run.
             warn(
                 f"Version {version} of {ext_id} is already published.\n"
                 "  Publishing the same version again will fail.\n"
-                "  Update the version in CHANGELOG.md first (add a new ## [x.y.z] heading)."
+                "  Update the version in CHANGELOG.md first (add a new ## [x.y.z] heading\n"
+                "  with its saropa.com release link line directly below)."
             )
         else:
             success(
@@ -408,10 +411,12 @@ def check_git_tag_conflict(version: str, *, cwd) -> None:
         cwd=cwd, capture=True, check=False,
     )
     if result.returncode == 0 and result.stdout.strip():
+        # As above: a new heading alone is not enough, it needs its link line.
         warn(
             f"Git tag '{tag_name}' already exists.\n"
             "  This usually means the version was already published.\n"
-            "  Update the version in CHANGELOG.md (add a new ## [x.y.z] heading)."
+            "  Update the version in CHANGELOG.md (add a new ## [x.y.z] heading\n"
+            "  with its saropa.com release link line directly below)."
         )
     else:
         success(f"Git tag '{tag_name}' is available.")
