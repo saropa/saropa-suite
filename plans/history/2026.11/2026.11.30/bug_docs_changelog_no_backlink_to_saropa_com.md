@@ -115,7 +115,7 @@ Neither the changelog nor the package metadata linked back to saropa.com, so mir
 - Anchors for releases newer than `1.1.0`.
 - `scripts/publish.py` was not executed; the guard's call order was checked by reading the code.
 
-### Known pre-existing limits, left unchanged
+### Pre-existing limits (dry run since fixed; the others unchanged)
 
 - `publish.py --dry-run` returns before the version bump. It writes no source files and runs no git add, commit, push, tag, or publish. It still may install or update global `vsce`, writes a log under `reports/`, and writes a `.vsix` of the current version. It fails if `[Unreleased]` sits below a numbered heading. `plan_promotion()` in `scripts/modules/version.py` computes the promotion without writing it. Tests are in `scripts/tests/test_publish.py`; 32 tests pass.
 - `--bump` is ignored when nothing is promoted.
