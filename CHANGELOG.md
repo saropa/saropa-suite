@@ -174,7 +174,7 @@ This release adds publishing to the Open VSX Registry, used by editors such as V
 
 ## [1.0.0]
 
-This is the first release of Saropa Suite, a one-click install of three Saropa extensions. [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-0)
+Saropa Suite installs Saropa Log Capture, Saropa Lints and Drift Viewer in one click. [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-0)
 
 ### Added
 
