@@ -10,18 +10,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > Full release history: <https://saropa.com/developers/saropa-suite/changelog/>
 
 <!--
-Every released version opens with its own line linking to saropa.com:
-[saropa.com](https://saropa.com/developers/saropa-suite/changelog/#vX-Y-Z)
+Every released version opens with one line: a plain-language summary, a
+single space, then the link to saropa.com:
+Summary sentence. [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#vX-Y-Z)
 The anchor is "v" plus the version with dots replaced by hyphens.
-The publish script adds the line when it promotes [Unreleased]; add it by
-hand when writing a numbered heading yourself. [Unreleased] has no link.
+Write the summary under [Unreleased] too; it has no link. The publish script
+appends the link to the summary when it promotes [Unreleased]; add it by
+hand when writing a numbered heading yourself.
 -->
 
 ## [1.2.0]
 
-[saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-2-0)
-
-This release adds an occasional rating reminder and links to the online release history, shrinks the extension package, and fixes outdated README screenshots and the missing Saropa Capture install.
+This release adds an occasional rating reminder and links to the online release history, shrinks the extension package, and fixes outdated README screenshots and the missing Saropa Capture install. [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-2-0)
 
 ### Added
 
@@ -43,9 +43,7 @@ This release adds an occasional rating reminder and links to the online release 
 
 ## [1.1.0]
 
-[saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-1-0)
-
-This release updates the suite's description and README to match new product names and features, including Saropa Capture, Saropa Chats and Saropa Drift.
+This release updates the suite's description and README to match new product names and features, including Saropa Capture, Saropa Chats and Saropa Drift. [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-1-0)
 
 ### Changed
 
@@ -53,9 +51,7 @@ This release updates the suite's description and README to match new product nam
 
 ## [1.0.9]
 
-[saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-9)
-
-This release adds Saropa Chat Explorer, a search tool for Claude Code session history, as the fifth extension in the suite.
+This release adds Saropa Chat Explorer, a search tool for Claude Code session history, as the fifth extension in the suite. [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-9)
 
 ### Added
 
@@ -63,9 +59,7 @@ This release adds Saropa Chat Explorer, a search tool for Claude Code session hi
 
 ## [1.0.8]
 
-[saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-8)
-
-This release adds Saropa Workspace, a project-aware launcher for files and scripts, as the fourth extension in the suite.
+This release adds Saropa Workspace, a project-aware launcher for files and scripts, as the fourth extension in the suite. [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-8)
 
 ### Added
 
@@ -73,9 +67,7 @@ This release adds Saropa Workspace, a project-aware launcher for files and scrip
 
 ## [1.0.7]
 
-[saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-7)
-
-This is a maintenance release that stops the publishing process from leaving an empty Unreleased heading in the changelog.
+This is a maintenance release that stops the publishing process from leaving an empty Unreleased heading in the changelog. [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-7)
 
 ### Changed
 
@@ -83,9 +75,7 @@ This is a maintenance release that stops the publishing process from leaving an 
 
 ## [1.0.6]
 
-[saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-6)
-
-This release makes publishing new versions more reliable and updates the README descriptions of Log Capture and Drift Advisor.
+This release makes publishing new versions more reliable and updates the README descriptions of Log Capture and Drift Advisor. [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-6)
 
 ### Added
 
@@ -102,9 +92,7 @@ This release makes publishing new versions more reliable and updates the README 
 
 ## [1.0.5]
 
-[saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-5)
-
-This release gives the suite a new icon, shows each extension's icon in the README and reorganizes the image files.
+This release gives the suite a new icon, shows each extension's icon in the README and reorganizes the image files. [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-5)
 
 ### Changed
 
@@ -114,9 +102,7 @@ This release gives the suite a new icon, shows each extension's icon in the READ
 
 ## [1.0.4]
 
-[saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-4)
-
-This release makes publishing more dependable with access token checks, a browser upload fallback, confirmation that each new version is live and clearer error messages, and also updates the README feature list.
+This release makes publishing more dependable with access token checks, a browser upload fallback, confirmation that each new version is live and clearer error messages, and also updates the README feature list. [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-4)
 
 ### Added
 
@@ -131,9 +117,7 @@ This release makes publishing more dependable with access token checks, a browse
 
 ## [1.0.3]
 
-[saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-3)
-
-This release changes the publishing process so that the changelog sets the version number and all changes are committed and pushed before publishing.
+This release changes the publishing process so that the changelog sets the version number and all changes are committed and pushed before publishing. [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-3)
 
 ### Changed
 
@@ -142,9 +126,7 @@ This release changes the publishing process so that the changelog sets the versi
 
 ## [1.0.2]
 
-[saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-2)
-
-This release rewrites the README around what each extension does, adds screenshots and moves publishing instructions to a separate contributor document.
+This release rewrites the README around what each extension does, adds screenshots and moves publishing instructions to a separate contributor document. [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-2)
 
 ### Added
 
@@ -160,9 +142,7 @@ This release rewrites the README around what each extension does, adds screensho
 
 ## [1.0.1]
 
-[saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-1)
-
-This release adds publishing to the Open VSX Registry, used by editors such as VS Codium, along with more thorough checks and logging during publishing.
+This release adds publishing to the Open VSX Registry, used by editors such as VS Codium, along with more thorough checks and logging during publishing. [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-1)
 
 ### Added
 
@@ -194,9 +174,7 @@ This release adds publishing to the Open VSX Registry, used by editors such as V
 
 ## [1.0.0]
 
-[saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-0)
-
-This is the first release of Saropa Suite, a one-click install of three Saropa extensions.
+This is the first release of Saropa Suite, a one-click install of three Saropa extensions. [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-0-0)
 
 ### Added
 

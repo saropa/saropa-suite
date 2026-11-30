@@ -20,12 +20,12 @@ from scripts.modules import checks, color, git, version
 
 # CRLF on purpose: a rewrite that normalized endings would show up as a change.
 RELEASED = (
-    "# Changelog\r\n\r\n## [1.1.0]\r\n\r\n"
-    + version.release_link_line("1.1.0")
+    "# Changelog\r\n\r\n## [1.1.0]\r\n\r\nOld summary. "
+    + version.release_link("1.1.0")
     + "\r\n\r\n- Old.\r\n"
 )
 UNRELEASED = RELEASED.replace(
-    "## [1.1.0]", "## [Unreleased]\r\n\r\n- New.\r\n\r\n## [1.1.0]"
+    "## [1.1.0]", "## [Unreleased]\r\n\r\nNew summary.\r\n\r\n- New.\r\n\r\n## [1.1.0]"
 )
 
 # Every publish.py name that would reach outside the process.  Replaced with
@@ -176,7 +176,7 @@ class DryRunTests(PublishTestCase):
         self.main("--dry-run")
         self.assert_no_side_effects(before)
         self.assertIn("Next release version: 1.1.1", self.output())
-        self.assertIn("[1.1.1] opens with its saropa.com link", self.output())
+        self.assertIn("[1.1.1] has its summary and saropa.com link", self.output())
         self.assertIn("This .vsix is version 1.1.0", self.output())
         # The tag check targets the version a real run would publish.
         self.assertIn(["git", "tag", "--list", "v1.1.1"], self.commands)
@@ -208,7 +208,9 @@ class DryRunTests(PublishTestCase):
     def test_unreleased_below_numbered_heading_fails(self) -> None:
         """A real run would publish 1.1.0, so the dry run must not pass."""
         # Move [Unreleased] under the released section.
-        self.project(RELEASED + "\r\n## [Unreleased]\r\n\r\n- New.\r\n")
+        self.project(
+            RELEASED + "\r\n## [Unreleased]\r\n\r\nNew summary.\r\n\r\n- New.\r\n"
+        )
         before = self.snapshot()
         with self.assertRaises(SystemExit):
             self.main("--dry-run")
@@ -249,9 +251,10 @@ class FullPublishTests(PublishTestCase):
         self.main()
 
         # Promotion wrote the new section, keeping the CRLF endings.
-        link = version.release_link_line("1.1.1")
+        link = version.release_link("1.1.1")
         self.assertIn(
-            f"## [1.1.1]\r\n\r\n{link}\r\n".encode(), self.changelog.read_bytes()
+            f"## [1.1.1]\r\n\r\nNew summary. {link}\r\n".encode(),
+            self.changelog.read_bytes(),
         )
         self.assertEqual(
             json.loads(self.package_json.read_text(encoding="utf-8"))["version"],

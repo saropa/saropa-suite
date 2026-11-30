@@ -30,10 +30,10 @@ A full publish handles everything automatically:
 `CHANGELOG.md` ships in the `.vsix` and links back to saropa.com:
 
 - The header carries `Full release history: <https://saropa.com/developers/saropa-suite/changelog/>`.
-- Every released version opens with its own line, `[saropa.com](https://saropa.com/developers/saropa-suite/changelog/#vX-Y-Z)`. The anchor is `v` plus the version with dots replaced by hyphens (`1.1.0` becomes `#v1-1-0`).
-- `## [Unreleased]` has no link. The publish script adds the line when it promotes that section; add it by hand when writing a numbered heading yourself.
-- On promotion, any standalone saropa.com release link already in the section is replaced by the correct one under the new heading.
-- The publish script aborts before committing or pushing if the section being published does not open with its link line. `--dry-run` runs the same check, on the promoted text held in memory when `[Unreleased]` has entries.
+- Every released version opens with one line: a plain-language summary, a single space, then `[saropa.com](https://saropa.com/developers/saropa-suite/changelog/#vX-Y-Z)`. The anchor is `v` plus the version with dots replaced by hyphens (`1.1.0` becomes `#v1-1-0`).
+- `## [Unreleased]` takes the summary but no link. The publish script appends the link when it promotes that section; add it by hand when writing a numbered heading yourself.
+- On promotion, a release link on its own line or ending the summary is replaced by the correct one at the end of the summary line, and a wrapped summary is joined into one line. Promotion aborts without editing anything if the section has no summary.
+- The publish script aborts before committing or pushing if the section being published does not open with that line. `--dry-run` runs the same check, on the promoted text held in memory when `[Unreleased]` has entries.
 
 Run the tooling tests from the repository root:
 

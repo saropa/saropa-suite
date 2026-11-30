@@ -343,7 +343,7 @@ def check_duplicate_version(publisher: str, name: str, version: str,
                 f"Version {version} of {ext_id} is already published.\n"
                 "  Publishing the same version again will fail.\n"
                 "  Update the version in CHANGELOG.md first (add a new ## [x.y.z] heading\n"
-                "  with its saropa.com release link line directly below)."
+                "  with a summary line ending in its saropa.com link)."
             )
         else:
             success(
@@ -416,7 +416,7 @@ def check_git_tag_conflict(version: str, *, cwd) -> None:
             f"Git tag '{tag_name}' already exists.\n"
             "  This usually means the version was already published.\n"
             "  Update the version in CHANGELOG.md (add a new ## [x.y.z] heading\n"
-            "  with its saropa.com release link line directly below)."
+            "  with a summary line ending in its saropa.com link)."
         )
     else:
         success(f"Git tag '{tag_name}' is available.")
