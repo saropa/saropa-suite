@@ -17,10 +17,13 @@ The publish script adds the line when it promotes [Unreleased]; add it by
 hand when writing a numbered heading yourself. [Unreleased] has no link.
 -->
 
-## [Unreleased]
+## [1.2.0]
+
+[saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-2-0)
 
 ### Added
 
+- **Rating reminder** — the suite now shows the shared Saropa "please rate" notification once it has proved useful: on the second day VS Code runs with the suite and at least one bundled extension installed, at most once per day across all windows, 10 seconds after startup. **Rate on Marketplace** / **Rate on Open VSX** open the review page and end the reminder, **Not now** (or closing it) brings it back after 10 more days of use, **Don’t ask again** ends it. This is the suite's first runtime code: plain JavaScript with no dependencies, activated on `onStartupFinished`, English only, with `node --test` unit tests that are not shipped in the `.vsix` (`src/ratePrompt.js`, `src/extension.js`, `test/`, `package.json`, `.vscodeignore`, `README.md`).
 - **Release history links to saropa.com** — the changelog header, every released version and the README now link to the full release history on saropa.com (`CHANGELOG.md`, `README.md`, `scripts/modules/version.py`).
 
 ### Changed
