@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Claude Code files excluded from the .vsix** — `.claude/**` is now listed in `.vscodeignore`, so project-level Claude Code config is no longer shipped in the extension package (`.vscodeignore`).
 
+### Fixed
+
+- **Saropa Capture installs with the suite again** — version 1.1.0 listed Capture under an ID that has since been unpublished, so the pack did not install it. The pack now lists `saropa.saropa-log-capture`, and the README's Capture link points to the same listing (`package.json`, `README.md`).
+
 ## [1.1.0]
 
 ### Changed
