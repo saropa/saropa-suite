@@ -1,6 +1,6 @@
 # BUG: package.json `main` makes VS Code stop 1.2.0 updates with an "executable code" warning
 
-**Status: Open**
+**Status: Fix Ready**
 
 <!-- Status values: Open → Investigating → Fix Ready → Closed -->
 
@@ -324,9 +324,21 @@ Pending the owner's choice among options A, B and C, and confirmation of what ow
 
 ---
 
+## Owner Decision
+
+A simple, standalone rating prompt: "tell users that we would be grateful if they rated, including a link to the stores".
+
+---
+
 ## Changes Made
 
-None.
+- `src/extension.js`: rewritten as the whole implementation. One message with **Rate on Marketplace** and **Rate on Open VSX**, shown once ever (`saropaSuite.rate.shown`); skipped when `saropaSuite.rate.dismissed` is `true`.
+- Deleted `src/ratePrompt.js`, `test/ratePrompt.test.js`, `test/extension.test.js`. No tests remain.
+- `package.json`: removed `capabilities` and `scripts.test`; kept `main`, `activationEvents` and `extensionKind`; version 1.2.1 (also `package-lock.json`).
+- `.vscodeignore`: removed the `test/**` entry.
+- `CHANGELOG.md` (1.2.1), `README.md`, `bugs/ISSUE_REPORT_GUIDE.md`: updated, including the update confirmation note.
+
+The update confirmation for users on 1.1.0 or earlier remains; it is documented, not removed. The new prompt has not been run in a live VS Code instance.
 
 ---
 

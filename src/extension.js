@@ -1,66 +1,34 @@
 'use strict';
 
-/**
- * Saropa Suite runtime entry point.
- *
- * The pack's only runtime behavior is the shared Saropa "please rate" prompt
- * (`ratePrompt.js`). Everything else the user sees comes from the bundled member
- * extensions listed in `package.json` → `extensionPack`.
- */
-
+// The suite's only runtime code: one request for a store rating, shown once ever.
 const vscode = require('vscode');
-const { createCancellation, maybePromptForRating, releaseOpenToast } = require('./ratePrompt');
 
-/**
- * Activated by `onStartupFinished`, so it never delays VS Code startup.
- * @param {import('vscode').ExtensionContext} context
- */
+// Button label -> review page, so each label and URL is written in one place.
+const STORES = {
+    'Rate on Marketplace': 'https://marketplace.visualstudio.com/items?itemName=saropa.saropa-suite&ssr=false#review-details',
+    'Rate on Open VSX': 'https://open-vsx.org/extension/saropa/saropa-suite/reviews',
+};
+
+async function askForRating({ globalState }) {
+    // The second key was written by 1.2.0 when a user ended its reminder; honor that choice.
+    if (globalState.get('saropaSuite.rate.shown') || globalState.get('saropaSuite.rate.dismissed') === true) {
+        return;
+    }
+    // Saved before showing, so ignoring or closing the message never brings it back.
+    await globalState.update('saropaSuite.rate.shown', true);
+    const choice = await vscode.window.showInformationMessage(
+        'We would be grateful if you rated Saropa Suite.',
+        ...Object.keys(STORES),
+    );
+    // No choice means the message was closed.
+    if (choice) {
+        await vscode.env.openExternal(vscode.Uri.parse(STORES[choice]));
+    }
+}
+
 function activate(context) {
-    // Owns the settle-delay timer. Disposed with the extension so the timer is
-    // cleared (not left running after deactivate) and a pending toast is not
-    // shown after the window or the extension has gone away mid-wait.
-    const cancellation = createCancellation();
-    context.subscriptions.push({
-        dispose: () => {
-            cancellation.cancel();
-            // A toast still open in this window would otherwise block other
-            // windows until its marker expires; clearing it is best-effort.
-            releaseOpenToast(context.globalState);
-        },
-    });
-
-    // Member ids come from this extension's own manifest, so `extensionPack` stays
-    // the single source of the member list.
-    const memberIds = readMemberIds(context);
-
-    // Fire-and-forget: `maybePromptForRating` never rejects, and the extra catch
-    // guards against an unexpected synchronous throw turning into an unhandled rejection.
-    Promise.resolve()
-        .then(() => maybePromptForRating({
-            globalState: context.globalState,
-            showInformationMessage: (message, ...items) => vscode.window.showInformationMessage(message, ...items),
-            showWarningMessage: (message) => vscode.window.showWarningMessage(message),
-            setStatusBarMessage: (message, timeoutMs) => vscode.window.setStatusBarMessage(message, timeoutMs),
-            openExternal: (url) => vscode.env.openExternal(vscode.Uri.parse(url)),
-            isMemberInstalled: () => memberIds.some((id) => vscode.extensions.getExtension(id) !== undefined),
-            sleep: cancellation.sleep,
-            isCancelled: cancellation.isCancelled,
-        }))
-        .catch((error) => console.error('[saropa-suite] rate prompt failed', error));
+    // Not awaited: activation must not wait for an answer. A failure is only logged.
+    askForRating(context).catch((error) => console.error('[saropa-suite] rating prompt failed', error));
 }
 
-/**
- * Read `extensionPack` from the running extension's manifest.
- * @param {import('vscode').ExtensionContext} context
- * @returns {string[]}
- */
-function readMemberIds(context) {
-    const pack = context.extension && context.extension.packageJSON && context.extension.packageJSON.extensionPack;
-    // A malformed or missing list means no member can be confirmed, so no day counts.
-    return Array.isArray(pack) ? pack.filter((id) => typeof id === 'string') : [];
-}
-
-/** Nothing to clean up beyond `context.subscriptions`, which VS Code disposes. */
-function deactivate() {}
-
-module.exports = { activate, deactivate };
+module.exports = { activate };

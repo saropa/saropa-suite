@@ -1,8 +1,6 @@
 # Development files — excluded from the .vsix package
 scripts/**
 reports/**
-# Unit tests run with `node --test` during development; the runtime needs only src/
-test/**
 # No runtime dependencies; keep any locally installed tooling out of the package
 node_modules/**
 # Claude Code project config and local session files; not needed at runtime

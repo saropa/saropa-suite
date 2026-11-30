@@ -4,7 +4,7 @@
 
 How to file, investigate, and close bugs in `saropa-suite`. Feature requests are a separate document type — see "Feature requests live in plans/" below.
 
-This project is a **VS Code Extension Pack** — a thin meta-package whose only runtime code is the shared Saropa "please rate" prompt (`src/`, plain JavaScript, tests in `test/`). It bundles five member extensions via `package.json` → `extensionPack` (`saropa.saropa-log-capture`, `saropa.saropa-lints`, `saropa.drift-viewer`, `saropa.saropa-workspace`, `saropa.claude-chat-explorer`) and ships a Python publish toolchain under `scripts/`. Bugs fall into two kinds, and both live under `bugs/`:
+This project is a **VS Code Extension Pack** — a thin meta-package whose only runtime code is the shared Saropa "please rate" prompt (`src/extension.js`, plain JavaScript). It bundles five member extensions via `package.json` → `extensionPack` (`saropa.saropa-log-capture`, `saropa.saropa-lints`, `saropa.drift-viewer`, `saropa.saropa-workspace`, `saropa.claude-chat-explorer`) and ships a Python publish toolchain under `scripts/`. Bugs fall into two kinds, and both live under `bugs/`:
 
 1. **Suite bugs** — a defect in *this* repo: the pack manifest (`package.json` — `extensionPack`, version, marketplace metadata, icon), the rating prompt (`src/`), the publish toolchain (`scripts/publish.py` + `scripts/modules/*.py`), packaging/install of the `.vsix`, or the docs (`README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`). Use the [`BUG_` naming](#file-naming) and the [Bug Report Template](#bug-report-template).
 2. **Member-extension bugs** — a bug that *surfaces* while the suite is installed but whose defect lives inside one of the five bundled extensions, or in the cross-extension "Better Together" integration. **The member extension is not fixed here** — each is a separate repo with its own `bugs/` guide; see [Confirm Attribution Before Filing](#confirm-attribution-before-filing). Record the referral here with the [Member-Extension Referral Template](#member-extension-referral-template).
@@ -44,7 +44,7 @@ No numeric IDs in either scheme — the description is the identity. Check exist
 
 ### Positive attribution (required)
 
-The suite repo owns exactly four things: the **pack manifest** (`package.json`), the **rating prompt** (`src/`, tests in `test/`), the **publish toolchain** (`scripts/`), and the **docs**. If the symptom is not in one of those, it is a member-extension bug.
+The suite repo owns exactly four things: the **pack manifest** (`package.json`), the **rating prompt** (`src/`), the **publish toolchain** (`scripts/`), and the **docs**. If the symptom is not in one of those, it is a member-extension bug.
 
 ```bash
 # Does the suite manifest reference the thing? (extension IDs, version, metadata, icon)
@@ -59,7 +59,7 @@ Paste the matches (`file:line`) into the report. Zero matches in all owned areas
 **Suite bug — defect is in this repo.** File a [suite bug](#bug-report-template) when the failure is in one of:
 
 - **Pack manifest** — wrong/stale extension ID in `extensionPack`, version mismatch between `CHANGELOG.md` and `package.json`, bad `publisher`/`icon`/`engines`, missing marketplace field.
-- **Rating prompt** — the "please rate" toast in `src/ratePrompt.js` shows too early or too often, a button does the wrong thing, or its stored state (`saropaSuite.rate.*` in `globalState`) is wrong.
+- **Rating prompt** — the "please rate" toast in `src/extension.js` does not show, shows more than once, a button does the wrong thing, or its stored state (`saropaSuite.rate.*` in `globalState`) is wrong.
 - **Publish toolchain** — `scripts/publish.py` or a `scripts/modules/*.py` step fails, a pre-flight check is wrong, the `.vsix` packages incorrectly, the version sync or git tag is wrong.
 - **Packaging/install** — the `.vsix` installs but does not pull in a member extension; the pack metadata renders wrong on the Marketplace / Open VSX listing.
 - **Docs** — `README.md` / `CONTRIBUTING.md` / `CHANGELOG.md` describe the suite incorrectly.
@@ -510,9 +510,9 @@ Every bug fix must satisfy these before it can be closed.
 
 ### Verification
 
-Unit tests cover the rating prompt only (`npm test`, which runs Node's built-in `node --test` with the `vscode` API stubbed). Manifest, publish and packaging verification is the dry-run publish path plus a real install.
+The rating prompt has no unit tests; verify it in a real install. Manifest, publish and packaging verification is the dry-run publish path plus a real install.
 
-- [ ] For rating-prompt bugs: `npm test` passes, with a test added for the fixed case
+- [ ] For rating-prompt bugs: the fixed case is checked in an installed `.vsix`
 
 - [ ] `python scripts/publish.py --dry-run` — validate + package succeeds with zero pre-flight failures
 - [ ] For install/packaging bugs: `code --install-extension saropa-suite-X.Y.Z.vsix` pulls in all five member extensions

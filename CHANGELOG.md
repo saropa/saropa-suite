@@ -19,6 +19,21 @@ appends the link to the summary when it promotes [Unreleased]; add it by
 hand when writing a numbered heading yourself.
 -->
 
+## [1.2.1]
+
+This release replaces the rating reminder with a single, one-time request for a store rating. [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-2-1)
+
+Updating from 1.1.0 or earlier, VS Code asks once to confirm because the update "introduces executable code": press **Update**.
+
+### Changed
+
+- **Rating request** — one message, shown only once, with **Rate on Marketplace** and **Rate on Open VSX** buttons. It is not shown to anyone who ended the 1.2.0 reminder with a rate button or **Don’t ask again** (`src/extension.js`, `README.md`).
+- **Untrusted workspaces** — the request does not run there; the `capabilities` entry was removed (`package.json`).
+
+### Removed
+
+- **Reminder schedule** — day counting, deferral, cross-window handling and the extra buttons and links, along with their tests (`src/ratePrompt.js`, `test/`, `package.json`, `.vscodeignore`).
+
 ## [1.2.0]
 
 This release adds an occasional rating reminder and links to the online release history, shrinks the extension package, and fixes outdated README screenshots and the missing Saropa Capture install. [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-2-0)
