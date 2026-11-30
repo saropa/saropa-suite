@@ -1,9 +1,9 @@
 # Development files — excluded from the .vsix package
 scripts/**
 reports/**
-# No runtime dependencies; keep any locally installed tooling out of the package
+# Keep any locally installed tooling out of the package
 node_modules/**
-# Claude Code project config and local session files; not needed at runtime
+# Claude Code project config and local session files
 .claude/**
 # Internal notes and local editor/tool state; they can name private projects
 bugs/**

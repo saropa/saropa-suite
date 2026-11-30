@@ -2,7 +2,7 @@
     "name": "saropa-suite",
     "displayName": "Saropa Suite",
     "description": "One-click install for the full integrated Saropa developer toolkit: Capture, Drift, Lints, Workspace, and Chats.",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "publisher": "saropa",
     "license": "MIT",
     "icon": "images/icon.png",
@@ -11,14 +11,6 @@
     },
     "categories": [
         "Extension Packs"
-    ],
-    "main": "./src/extension.js",
-    "activationEvents": [
-        "onStartupFinished"
-    ],
-    "extensionKind": [
-        "ui",
-        "workspace"
     ],
     "keywords": [
         "saropa",

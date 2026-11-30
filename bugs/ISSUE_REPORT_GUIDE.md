@@ -4,9 +4,9 @@
 
 How to file, investigate, and close bugs in `saropa-suite`. Feature requests are a separate document type — see "Feature requests live in plans/" below.
 
-This project is a **VS Code Extension Pack** — a thin meta-package whose only runtime code is the shared Saropa "please rate" prompt (`src/extension.js`, plain JavaScript). It bundles five member extensions via `package.json` → `extensionPack` (`saropa.saropa-log-capture`, `saropa.saropa-lints`, `saropa.drift-viewer`, `saropa.saropa-workspace`, `saropa.claude-chat-explorer`) and ships a Python publish toolchain under `scripts/`. Bugs fall into two kinds, and both live under `bugs/`:
+This project is a **VS Code Extension Pack** — a thin meta-package with no runtime code of its own. It must stay code-less: a `main` or `browser` entry makes VS Code ask users of code-less versions to confirm the update. It bundles five member extensions via `package.json` → `extensionPack` (`saropa.saropa-log-capture`, `saropa.saropa-lints`, `saropa.drift-viewer`, `saropa.saropa-workspace`, `saropa.claude-chat-explorer`) and ships a Python publish toolchain under `scripts/`. Bugs fall into two kinds, and both live under `bugs/`:
 
-1. **Suite bugs** — a defect in *this* repo: the pack manifest (`package.json` — `extensionPack`, version, marketplace metadata, icon), the rating prompt (`src/`), the publish toolchain (`scripts/publish.py` + `scripts/modules/*.py`), packaging/install of the `.vsix`, or the docs (`README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`). Use the [`BUG_` naming](#file-naming) and the [Bug Report Template](#bug-report-template).
+1. **Suite bugs** — a defect in *this* repo: the pack manifest (`package.json` — `extensionPack`, version, marketplace metadata, icon), the publish toolchain (`scripts/publish.py` + `scripts/modules/*.py`), packaging/install of the `.vsix`, or the docs (`README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`). Use the [`BUG_` naming](#file-naming) and the [Bug Report Template](#bug-report-template).
 2. **Member-extension bugs** — a bug that *surfaces* while the suite is installed but whose defect lives inside one of the five bundled extensions, or in the cross-extension "Better Together" integration. **The member extension is not fixed here** — each is a separate repo with its own `bugs/` guide; see [Confirm Attribution Before Filing](#confirm-attribution-before-filing). Record the referral here with the [Member-Extension Referral Template](#member-extension-referral-template).
 
 **Feature requests live in `plans/`, not `bugs/`.** A feature request is a proposal for future work, not a defect report — it belongs alongside implementation plans. File it as `plans/PROPOSAL_<DESCRIPTION>.md` using the [feature request template](#feature-request-template). Do not create it under `bugs/`.
@@ -40,18 +40,18 @@ No numeric IDs in either scheme — the description is the identity. Check exist
 
 ## Confirm Attribution Before Filing
 
-**Before filing a bug here, prove where the bug lives.** A bug seen while the suite is installed does not mean the defect is in this repo — this repo ships one runtime behavior, the rating prompt in `src/`. All other user-visible behavior comes from the five member extensions. A symptom's surface ("Saropa" in the message, the suite icon in the extensions list) is not attribution — it is a label, not a `file:line`.
+**Before filing a bug here, prove where the bug lives.** A bug seen while the suite is installed does not mean the defect is in this repo — this repo ships no runtime behavior. User-visible behavior comes from the five member extensions. A symptom's surface ("Saropa" in the message, the suite icon in the extensions list) is not attribution — it is a label, not a `file:line`.
 
 ### Positive attribution (required)
 
-The suite repo owns exactly four things: the **pack manifest** (`package.json`), the **rating prompt** (`src/`), the **publish toolchain** (`scripts/`), and the **docs**. If the symptom is not in one of those, it is a member-extension bug.
+The suite repo owns exactly three things: the **pack manifest** (`package.json`), the **publish toolchain** (`scripts/`), and the **docs**. If the symptom is not in one of those, it is a member-extension bug.
 
 ```bash
 # Does the suite manifest reference the thing? (extension IDs, version, metadata, icon)
 grep -n "extensionPack\|version\|publisher\|icon" package.json
 
-# Is the symptom produced by the rating prompt or the publish toolchain?
-grep -rn "<symptom keyword>" src/ scripts/
+# Is the symptom produced by the publish toolchain?
+grep -rn "<symptom keyword>" scripts/
 ```
 
 Paste the matches (`file:line`) into the report. Zero matches in all owned areas = do not file here.
@@ -59,7 +59,6 @@ Paste the matches (`file:line`) into the report. Zero matches in all owned areas
 **Suite bug — defect is in this repo.** File a [suite bug](#bug-report-template) when the failure is in one of:
 
 - **Pack manifest** — wrong/stale extension ID in `extensionPack`, version mismatch between `CHANGELOG.md` and `package.json`, bad `publisher`/`icon`/`engines`, missing marketplace field.
-- **Rating prompt** — the "please rate" toast in `src/extension.js` does not show, shows more than once, a button does the wrong thing, or its stored state (`saropaSuite.rate.*` in `globalState`) is wrong.
 - **Publish toolchain** — `scripts/publish.py` or a `scripts/modules/*.py` step fails, a pre-flight check is wrong, the `.vsix` packages incorrectly, the version sync or git tag is wrong.
 - **Packaging/install** — the `.vsix` installs but does not pull in a member extension; the pack metadata renders wrong on the Marketplace / Open VSX listing.
 - **Docs** — `README.md` / `CONTRIBUTING.md` / `CHANGELOG.md` describe the suite incorrectly.
@@ -84,7 +83,7 @@ If the positive grep returns nothing and the symptom is runtime behavior, **stop
 
 ### Why this section exists
 
-The suite is a wrapper. The default failure mode is logging a member extension's runtime bug here (where the only runtime code is the rating prompt) or, in reverse, treating a manifest/publish defect as "one of the bundled extensions' problem." The only defense is the standalone-reproduce test plus grep evidence pasted directly in the report.
+The suite is a wrapper. The default failure mode is logging a member extension's runtime bug here (where there is no code to fix it) or, in reverse, treating a manifest/publish defect as "one of the bundled extensions' problem." The only defense is the standalone-reproduce test plus grep evidence pasted directly in the report.
 
 ---
 
@@ -485,7 +484,7 @@ These patterns have caused bugs before. Check for them during investigation.
 
 | Pitfall | Why It Breaks | Correct Pattern |
 |---------|---------------|-----------------|
-| Logging a member extension's runtime bug here | The suite's only runtime code is the rating prompt | Reproduce standalone; file upstream + record a referral |
+| Logging a member extension's runtime bug here | The suite has no runtime code to fix it | Reproduce standalone; file upstream + record a referral |
 | Attributing a symptom by its label | "Saropa" in a message or the suite icon does not mean the defect is in this repo | Attribution is `file:line` in `package.json` / `scripts/` / docs, not a label |
 | Stale / typo'd ID in `extensionPack` | The pack silently installs only the IDs that resolve | Each ID must exactly match a published Marketplace ID |
 | Version drift CHANGELOG ↔ package.json | The publish syncs to the wrong build | `CHANGELOG.md` top heading is the single source; derive the rest |
@@ -510,9 +509,7 @@ Every bug fix must satisfy these before it can be closed.
 
 ### Verification
 
-The rating prompt has no unit tests; verify it in a real install. Manifest, publish and packaging verification is the dry-run publish path plus a real install.
-
-- [ ] For rating-prompt bugs: the fixed case is checked in an installed `.vsix`
+Verification is the dry-run publish path plus a real install.
 
 - [ ] `python scripts/publish.py --dry-run` — validate + package succeeds with zero pre-flight failures
 - [ ] For install/packaging bugs: `code --install-extension saropa-suite-X.Y.Z.vsix` pulls in all five member extensions

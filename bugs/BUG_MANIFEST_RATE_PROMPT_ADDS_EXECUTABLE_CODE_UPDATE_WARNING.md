@@ -320,17 +320,29 @@ The size of the implementation is a separate matter: the recorded decision calle
 
 ## Suggested Fix
 
-Pending the owner's choice among options A, B and C, and confirmation of what owner statement 3 means.
+Option B: remove the code (see Owner Decision).
 
 ---
 
 ## Owner Decision
 
-A simple, standalone rating prompt: "tell users that we would be grateful if they rated, including a link to the stores".
+Remove the code (option B). The suite is a code-less extension pack; the rating and issue report links are in `README.md`. This replaces the earlier decision for a simple standalone prompt (releases 1.2.1 and 1.2.2).
 
 ---
 
 ## Changes Made
+
+### 1.2.3
+
+- Deleted `src/extension.js`.
+- `package.json`: removed `main`, `activationEvents` and `extensionKind`; version 1.2.3 (also `package-lock.json`). No `capabilities`, `browser` or `contributes` keys.
+- `.vscodeignore`: comments no longer refer to runtime.
+- `README.md`: rating request text with Marketplace, Open VSX and issue links.
+- `CHANGELOG.md` (1.2.3), `bugs/ISSUE_REPORT_GUIDE.md`: updated.
+
+Not published. The absence of the dialog in a live VS Code instance is unverified.
+
+### 1.2.1 (superseded)
 
 - `src/extension.js`: rewritten as the whole implementation. One message with **Rate on Marketplace** and **Rate on Open VSX**, shown once ever (`saropaSuite.rate.shown`); skipped when `saropaSuite.rate.dismissed` is `true`.
 - Deleted `src/ratePrompt.js`, `test/ratePrompt.test.js`, `test/extension.test.js`. No tests remain.

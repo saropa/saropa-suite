@@ -19,6 +19,16 @@ appends the link to the summary when it promotes [Unreleased]; add it by
 hand when writing a numbered heading yourself.
 -->
 
+## [1.2.3]
+
+This release makes the suite a code-less extension pack again and removes the rating message. [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-2-3)
+
+Updating from 1.1.0 or earlier, VS Code no longer asks to confirm that the update "introduces executable code".
+
+### Removed
+
+- **Rating message** — the suite contains no code. The rating and issue report links are in the README (`src/extension.js`, `package.json`, `README.md`).
+
 ## [1.2.2]
 
 This release lets **Not now** bring the rating request back later and adds issue and store page links to it. [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-2-2)
