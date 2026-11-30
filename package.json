@@ -27,7 +27,7 @@
         "dart"
     ],
     "extensionPack": [
-        "saropa.saropa-capture",
+        "saropa.saropa-log-capture",
         "saropa.saropa-lints",
         "saropa.drift-viewer",
         "saropa.saropa-workspace",
