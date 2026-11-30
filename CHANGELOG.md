@@ -27,7 +27,7 @@ Updating from 1.1.0 or earlier, VS Code asks once to confirm because the update 
 
 ### Changed
 
-- **Rating request** — one message, shown only once, with **Rate on Marketplace** and **Rate on Open VSX** buttons. It is not shown to anyone who ended the 1.2.0 reminder with a rate button or **Don’t ask again** (`src/extension.js`, `README.md`).
+- **Rating request** — one message inviting a rating or review, shown only once, with **Rate on Marketplace** and **Rate on Open VSX** buttons. It is not shown to anyone who ended the 1.2.0 reminder with a rate button or **Don’t ask again** (`src/extension.js`, `README.md`).
 - **Untrusted workspaces** — the request does not run there; the `capabilities` entry was removed (`package.json`).
 
 ### Removed

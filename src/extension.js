@@ -16,8 +16,9 @@ async function askForRating({ globalState }) {
     }
     // Saved before showing, so ignoring or closing the message never brings it back.
     await globalState.update('saropaSuite.rate.shown', true);
+    // The wording is owner-approved: change it only on request, character for character.
     const choice = await vscode.window.showInformationMessage(
-        'We would be grateful if you rated Saropa Suite.',
+        'Finding Saropa Suite helpful? A quick rating or review helps other developers find it, and it really motivates the people building it. Every one counts!',
         ...Object.keys(STORES),
     );
     // No choice means the message was closed.
