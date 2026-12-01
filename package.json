@@ -1,13 +1,13 @@
 {
     "name": "saropa-suite",
     "displayName": "Saropa Suite",
-    "description": "One-click install for the full integrated Saropa developer toolkit: Capture, Drift, Lints, Workspace, and Chats.",
-    "version": "1.2.3",
+    "description": "One-click install for the full integrated Saropa developer toolkit: Capture, Drift, Lints, Workspace, Chats, and Utils.",
+    "version": "1.3.0",
     "publisher": "saropa",
     "license": "MIT",
     "icon": "images/icon.png",
     "engines": {
-        "vscode": "^1.74.0"
+        "vscode": "^1.85.0"
     },
     "categories": [
         "Extension Packs"
@@ -24,14 +24,16 @@
         "claude-code",
         "session-history",
         "flutter",
-        "dart"
+        "dart",
+        "utils"
     ],
     "extensionPack": [
         "saropa.saropa-log-capture",
         "saropa.saropa-lints",
         "saropa.drift-viewer",
         "saropa.saropa-workspace",
-        "saropa.claude-chat-explorer"
+        "saropa.claude-chat-explorer",
+        "saropa.saropa-utils"
     ],
     "repository": {
         "type": "git",

@@ -41,6 +41,12 @@ class CodelessGuardTests(unittest.TestCase):
         """No exception for a manifest and files without code."""
         self.check()
 
+    def test_six_member_pack_passes(self) -> None:
+        """Adding a member only adds an id string to extensionPack; it is not
+        code and must not trip the guard."""
+        ids = [f"saropa.example{n}" for n in range(6)]
+        self.check(pkg={**CLEAN_PKG, "extensionPack": ids})
+
     def test_each_manifest_key_fails(self) -> None:
         """Presence is what is forbidden, so an empty value still fails."""
         for key in codeless.FORBIDDEN_MANIFEST_KEYS:

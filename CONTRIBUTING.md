@@ -70,6 +70,16 @@ Run the tooling tests from the repository root:
 python -m unittest discover -s scripts/tests -t .
 ```
 
+## Adding a member extension
+
+1. `package.json`: append the id to `extensionPack` (last, do not reorder), update `description` and `keywords`, and check `engines.vscode` is at least the member's own minimum.
+2. `README.md`: add a "What's Included" entry (`### [Name](marketplace link)` with an icon under `images/`), and update the member count in the intro and in "Getting Started".
+3. `bugs/ISSUE_REPORT_GUIDE.md`: update every member count word, the id list in the intro and the attribution table (id and repo).
+4. `CHANGELOG.md`: state the added member under `### Added`.
+5. Confirm the member is listed on both the Marketplace and Open VSX (the publish script checks only the Marketplace).
+6. Run `python -m unittest discover -s scripts/tests -t .`; `scripts/tests/test_pack_manifest.py` fails when the README entries or the count word drift from `extensionPack`.
+7. The pack must stay code-less: add no `main`, `browser`, `activationEvents` or `contributes`.
+
 ## Environment variables
 
 | Variable | Required? | Purpose |

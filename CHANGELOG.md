@@ -21,16 +21,20 @@ hand when writing a numbered heading yourself.
 
 ## [Unreleased]
 
-This release publishes to Open VSX from GitHub Actions with trusted publishing, so no Open VSX token is stored.
+This release adds Saropa Utils to the suite, as the sixth bundled extension, and publishes to Open VSX from GitHub Actions with trusted publishing, so no Open VSX token is stored.
+
+Updating from 1.2.3 adds a member: the pack now installs Saropa Utils. It needs VS Code 1.85 or later, so VS Code 1.74 to 1.84 can no longer install the pack.
 
 ### Added
 
+- **Saropa Utils** — the pack now installs `saropa.saropa-utils`, which finds hand-written Dart code that a `saropa_dart_utils` function replaces. Installed copies of the suite get it on update (`package.json`, `README.md`, `bugs/ISSUE_REPORT_GUIDE.md`).
 - **Open VSX workflow** — pushing a `vX.Y.Z` tag packages the tagged commit, runs the code-less check and publishes to Open VSX without a token (`.github/workflows/release.yml`, `scripts/publish.py`, `scripts/modules/publish_openvsx.py`).
 - **Local-output guard** — packaging fails if the `.vsix` holds `.saropa/`, `reports/` or `.github/` (`scripts/modules/packaging.py`, `.vscodeignore`).
 - **Publish flags** — `--openvsx-local` uploads to Open VSX from this machine with `OVSX_PAT`; `--skip-tag` skips the git tag (`scripts/publish.py`).
 
 ### Changed
 
+- **Minimum VS Code version** — raised from 1.74 to 1.85, the minimum of Saropa Utils. Users on VS Code 1.74 to 1.84 can no longer install the pack (`package.json`).
 - **Open VSX upload** — a normal publish no longer uploads to Open VSX or asks for `OVSX_PAT`; the tag push starts the workflow. `--skip-openvsx` (alias `--skip-ovsx`) now needs `--skip-tag` (`scripts/publish.py`).
 
 ## [1.2.3]

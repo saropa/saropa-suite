@@ -1,6 +1,6 @@
 # Saropa Suite
 
-One-click install for the full Saropa developer toolkit. **Saropa Suite** bundles five powerful VS Code extensions to fortify your Flutter and Dart development workflow, providing persistent capture of debug output, strict behavioral analysis, comprehensive local database diagnostics, a fast project-aware launcher for your files and scripts, and full-text search of your Claude Code session history.
+One-click install for the full Saropa developer toolkit. **Saropa Suite** bundles six powerful VS Code extensions to fortify your Flutter and Dart development workflow, providing persistent capture of debug output, strict behavioral analysis, comprehensive local database diagnostics, a fast project-aware launcher for your files and scripts, full-text search of your Claude Code session history, and a scanner that finds hand-written code a library function already replaces.
 
 ---
 
@@ -73,6 +73,9 @@ Installing the full Saropa Suite unlocks native, cross-extension APIs that drama
 
 <img src="images/screenshots/chats_session_manager_and_activity.png" alt="Saropa Chats session manager and Activity diagram" width="250">
 
+### <img src="images/icon_saropa_utils.png" width="28" align="top"> [Saropa Utils](https://marketplace.visualstudio.com/items?itemName=saropa.saropa-utils)
+**Finds code a library function already replaces.** Scans Dart and Flutter projects for hand-written code that a `saropa_dart_utils` member replaces and for repeated code worth extracting, with one-click quick fixes. Activates only in workspaces with a `pubspec.yaml`. [Full README](https://github.com/saropa/saropa_dart_utils/blob/main/extension/README.md)
+
 ---
 
 ## 📦 Foundation Library: Saropa Dart Utils
@@ -80,14 +83,14 @@ Installing the full Saropa Suite unlocks native, cross-extension APIs that drama
 ### [Saropa Dart Utils](https://pub.dev/packages/saropa_dart_utils)
 **280+ production-hardened extension methods** extracted from real Flutter apps — null-safe accessors, parsing/validation helpers, collection and date utilities, with edge cases (empty, null, Unicode, extremes) already handled.
 
-A pure Dart **library**, not a VS Code extension, so it is not bundled in the install. It is the suite's remediation layer: the safe primitives the other tools' fixes steer you toward, plus a `suggest_saropa_utils` scanner that finds hand-rolled code the library already solves. [Full README](https://github.com/saropa/saropa_dart_utils/blob/main/README.md)
+A pure Dart **library**, so the package itself is not part of the install; add it to your `pubspec.yaml`. It is the suite's remediation layer: the safe primitives the other tools' fixes steer you toward. **Saropa Utils**, included above, is the VS Code extension that finds hand-rolled code the library already solves. [Full README](https://github.com/saropa/saropa_dart_utils/blob/main/README.md)
 
 ---
 
 ## 🚀 Getting Started
 
 1. Install **Saropa Suite** from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=saropa.saropa-suite).
-2. All five extensions are installed and activated automatically.
+2. All six extensions are installed automatically. Saropa Utils activates only in a workspace that contains a `pubspec.yaml`.
 3. No configuration required — each extension works out of the box.
 
 ---
