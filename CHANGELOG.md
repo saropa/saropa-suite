@@ -19,6 +19,20 @@ appends the link to the summary when it promotes [Unreleased]; add it by
 hand when writing a numbered heading yourself.
 -->
 
+## [Unreleased]
+
+This release publishes to Open VSX from GitHub Actions with trusted publishing, so no Open VSX token is stored.
+
+### Added
+
+- **Open VSX workflow** — pushing a `vX.Y.Z` tag packages the tagged commit, runs the code-less check and publishes to Open VSX without a token (`.github/workflows/release.yml`, `scripts/publish.py`, `scripts/modules/publish_openvsx.py`).
+- **Local-output guard** — packaging fails if the `.vsix` holds `.saropa/`, `reports/` or `.github/` (`scripts/modules/packaging.py`, `.vscodeignore`).
+- **Publish flags** — `--openvsx-local` uploads to Open VSX from this machine with `OVSX_PAT`; `--skip-tag` skips the git tag (`scripts/publish.py`).
+
+### Changed
+
+- **Open VSX upload** — a normal publish no longer uploads to Open VSX or asks for `OVSX_PAT`; the tag push starts the workflow. `--skip-openvsx` (alias `--skip-ovsx`) now needs `--skip-tag` (`scripts/publish.py`).
+
 ## [1.2.3]
 
 This release makes the suite a code-less extension pack again and removes the rating message. [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-2-3)

@@ -7,16 +7,20 @@ Run from the repository root:
     python -m unittest discover -s scripts/tests -t .
 """
 
+import contextlib
+import io
 import json
+import os
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from subprocess import CompletedProcess
 from unittest import mock
 
 from scripts import publish
-from scripts.modules import checks, codeless, color, git, version
+from scripts.modules import checks, codeless, color, git, packaging, version
 
 # CRLF on purpose: a rewrite that normalized endings would show up as a change.
 RELEASED = (
@@ -33,7 +37,6 @@ UNRELEASED = RELEASED.replace(
 EXTERNAL = (
     "check_node_version",
     "ensure_vsce",
-    "ensure_ovsx",
     "check_vsce_pat",
     "check_ovsx_pat",
     "check_marketplace_listings",
@@ -126,6 +129,10 @@ class PublishTestCase(unittest.TestCase):
                     "publisher": "saropa",
                     "version": pkg_version,
                     "extensionPack": ["saropa.example"],
+                    "repository": {
+                        "type": "git",
+                        "url": "https://github.com/saropa/saropa-suite",
+                    },
                 }
             ),
             encoding="utf-8",
@@ -166,7 +173,6 @@ class DryRunTests(PublishTestCase):
                 # Both vsce commands only read.
                 self.assertIn(cmd[:2], (["vsce", "show"], ["vsce", "ls"]))
         for name in (
-            "ensure_ovsx",
             "check_vsce_pat",
             "check_ovsx_pat",
             "publish_to_marketplace",
@@ -294,8 +300,213 @@ class FullPublishTests(PublishTestCase):
         self.assertIn(["git", "push"], self.commands)
         self.assertIn(["git", "push", "origin", "v1.1.1"], self.commands)
         self.mocks["publish_to_marketplace"].assert_called_once()
-        self.mocks["publish_to_openvsx"].assert_called_once()
+        # Open VSX is the workflow's job now: no local upload, no PAT check.
+        self.mocks["publish_to_openvsx"].assert_not_called()
+        self.mocks["check_ovsx_pat"].assert_not_called()
         self.mocks["poll_until_live"].assert_called_once()
+        # The tag push starts the workflow, and the output says where to look.
+        self.assertIn(
+            "https://github.com/saropa/saropa-suite/actions/workflows/release.yml",
+            self.output(),
+        )
+
+    def test_openvsx_local_opt_in(self) -> None:
+        """--openvsx-local keeps the old local upload, with the PAT check."""
+        self.project(UNRELEASED)
+        self.mocks["check_vsce_pat"].return_value = True
+        self.mocks["check_ovsx_pat"].return_value = True
+        self.mocks["confirm"].return_value = True
+        self.main("--openvsx-local")
+        self.mocks["check_ovsx_pat"].assert_called_once()
+        self.mocks["publish_to_openvsx"].assert_called_once()
+
+    def test_skip_openvsx_with_skip_tag(self) -> None:
+        """Both flags: no Open VSX anywhere and no tag, so no workflow run."""
+        self.project(UNRELEASED)
+        self.mocks["check_vsce_pat"].return_value = True
+        self.mocks["confirm"].return_value = True
+        self.main("--skip-openvsx", "--skip-tag")
+        self.mocks["publish_to_openvsx"].assert_not_called()
+        self.assertNotIn(["git", "push", "origin", "v1.1.1"], self.commands)
+        self.assertNotIn(
+            ["git", "tag", "-a", "v1.1.1", "-m", "Release 1.1.1"], self.commands
+        )
+
+
+class OpenVsxFlagTests(PublishTestCase):
+    """Argument rules for the Open VSX release path."""
+
+    def exit_code(self, *argv: str) -> object:
+        """main() with these arguments; its exit status (None if it returned)."""
+        with contextlib.redirect_stderr(io.StringIO()):
+            try:
+                self.main(*argv)
+            except SystemExit as stop:
+                return stop.code
+        return None
+
+    def test_skip_openvsx_without_skip_tag_refused(self) -> None:
+        """The tag push would publish to Open VSX anyway; also on a dry run."""
+        self.project(UNRELEASED)
+        for argv in (["--skip-openvsx"], ["--skip-openvsx", "--dry-run"]):
+            with self.subTest(argv=argv):
+                self.assertEqual(self.exit_code(*argv), 1)
+                self.assertIn("--skip-openvsx needs --skip-tag", self.output())
+                self.mocks["package_extension"].assert_not_called()
+
+    def test_ci_source_alone_refused(self) -> None:
+        """Without --ci-build the directory would be ignored and a publish start."""
+        self.project(UNRELEASED)
+        self.assertEqual(self.exit_code("--ci-source", "x"), 2)
+        self.mocks["package_extension"].assert_not_called()
+
+    def test_ci_modes_exclusive(self) -> None:
+        """Build and publish run in different jobs, never together."""
+        self.assertEqual(
+            self.exit_code("--ci-build", "v1.1.0", "--ci-openvsx", "x.vsix"), 2
+        )
+
+
+class CiModeTests(PublishTestCase):
+    """--ci-build and --ci-openvsx: checks, packaging, and token handling."""
+
+    def assert_nothing_released(self) -> None:
+        """CI modes never commit, push, tag or release."""
+        for cmd in self.commands:
+            self.assertNotIn(
+                cmd[:2],
+                (["git", "add"], ["git", "commit"], ["git", "push"], ["git", "tag"]),
+            )
+        self.mocks["publish_to_marketplace"].assert_not_called()
+        self.mocks["publish_to_openvsx"].assert_not_called()
+
+    def test_empty_and_mismatched_tag_fail(self) -> None:
+        """An empty tag must fail the check, not fall through to a release."""
+        self.project(RELEASED)
+        for tag in ("", "v9.9.9", "1.1.0"):
+            with self.subTest(tag=tag):
+                with self.assertRaises(SystemExit) as stop:
+                    self.main("--ci-build", tag)
+                self.assertEqual(stop.exception.code, 1)
+                self.assertIn("VERSION MISMATCH", self.output())
+        self.mocks["package_extension"].assert_not_called()
+        self.assert_nothing_released()
+
+    def test_matching_tag_packages(self) -> None:
+        """A matching tag runs the code-less guard and packages the source."""
+        self.project(RELEASED)
+        self.main("--ci-build", "v1.1.0")
+        self.mocks["package_extension"].assert_called_once_with(self.root.resolve())
+        # The code-less guard really ran on the source.
+        self.assertIn(["vsce", "ls"], self.commands)
+        self.assert_nothing_released()
+
+    def test_source_directory_is_packaged(self) -> None:
+        """--ci-source moves the whole build to the tagged checkout."""
+        self.project(RELEASED)
+        with tempfile.TemporaryDirectory() as src:
+            (Path(src) / "package.json").write_text(
+                json.dumps({"version": "2.0.0"}), encoding="utf-8"
+            )
+            self.main("--ci-build", "v2.0.0", "--ci-source", src)
+            # resolve() on both sides: Windows short 8.3 temp paths spell differently.
+            self.mocks["package_extension"].assert_called_once_with(Path(src).resolve())
+
+    def test_source_without_package_json_fails(self) -> None:
+        """Refused before anything is built."""
+        self.project(RELEASED)
+        with tempfile.TemporaryDirectory() as empty:
+            with self.assertRaises(SystemExit) as stop:
+                self.main("--ci-build", "v1.1.0", "--ci-source", empty)
+        self.assertEqual(stop.exception.code, 1)
+        self.assertIn("no package.json", self.output())
+        self.mocks["package_extension"].assert_not_called()
+
+    def test_codeless_guard_applies_to_source(self) -> None:
+        """Code in the tagged checkout stops the CI build."""
+        self.project(RELEASED)
+        pkg = json.loads(self.package_json.read_text(encoding="utf-8"))
+        pkg["main"] = "./x"
+        self.package_json.write_text(json.dumps(pkg), encoding="utf-8")
+        with self.assertRaises(SystemExit):
+            self.main("--ci-build", "v1.1.0")
+        self.mocks["package_extension"].assert_not_called()
+
+    def test_missing_vsix_fails(self) -> None:
+        """No file, no publish."""
+        recorded = self.patch(publish, "run")
+        with self.assertRaises(SystemExit) as stop:
+            self.main("--ci-openvsx", str(self.root / "nope.vsix"))
+        self.assertEqual(stop.exception.code, 1)
+        recorded.assert_not_called()
+
+    def test_trusted_publishing_without_stored_token(self) -> None:
+        """OIDC flag, duplicate skip, pinned package; a stored PAT is removed."""
+        seen = []
+
+        def fake(cmd, **kwargs):
+            seen.append((cmd, kwargs))
+            return CompletedProcess(cmd, 0, stdout="published", stderr="")
+
+        self.patch(publish, "run", side_effect=fake)
+        vsix = self.root / "a.vsix"
+        vsix.write_bytes(b"x")
+        with mock.patch.dict(os.environ, {"OVSX_PAT": "secret"}):
+            self.main("--ci-openvsx", str(vsix))
+        cmd, kwargs = seen[0]
+        self.assertIn("--trusted-publishing", cmd)
+        self.assertIn("--skip-duplicate", cmd)
+        self.assertIn(publish.OVSX_PACKAGE, cmd)
+        self.assertNotIn("OVSX_PAT", kwargs["env"])
+        # The output is printed on success too.
+        self.assertIn("published", self.output())
+
+    def test_failed_publish_fails(self) -> None:
+        """A non-zero exit from ovsx fails the job."""
+        self.patch(
+            publish,
+            "run",
+            side_effect=lambda cmd, **kw: CompletedProcess(cmd, 1, stdout="", stderr="boom"),
+        )
+        vsix = self.root / "a.vsix"
+        vsix.write_bytes(b"x")
+        with self.assertRaises(SystemExit):
+            self.main("--ci-openvsx", str(vsix))
+
+
+class PackageGuardTests(unittest.TestCase):
+    """Local output folders stay out of the .vsix."""
+
+    def test_vscodeignore_covers_local_output(self) -> None:
+        """vsce packages the working tree, so each folder must be ignored by name."""
+        real = Path(__file__).resolve().parents[2] / ".vscodeignore"
+        lines = set(real.read_text(encoding="utf-8").splitlines())
+        self.assertTrue({".saropa/**", "reports/**", ".github/**"} <= lines)
+        # The same folders are what the post-package check rejects.
+        self.assertEqual(
+            set(packaging.FORBIDDEN_IN_VSIX),
+            {"extension/.saropa/", "extension/reports/", "extension/.github/"},
+        )
+
+    def test_vsix_with_local_output_fails(self) -> None:
+        """Packaging fails when a forbidden folder is inside the archive."""
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, ok in (
+                ("extension/package.json", True),
+                ("extension/.github/workflows/release.yml", False),
+                ("extension/reports/x.log", False),
+                ("extension/.saropa/cache", False),
+            ):
+                with self.subTest(name=name):
+                    vsix = Path(tmp) / "a.vsix"
+                    with zipfile.ZipFile(vsix, "w") as z:
+                        z.writestr(name, "x")
+                    with mock.patch.object(sys.modules["builtins"], "print"):
+                        if ok:
+                            packaging.check_vsix_contents(vsix)
+                        else:
+                            with self.assertRaises(SystemExit):
+                                packaging.check_vsix_contents(vsix)
 
 
 if __name__ == "__main__":

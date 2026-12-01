@@ -10,6 +10,8 @@ CLAUDE.md
 bugs/**
 plans/**
 .saropa/**
+# CI workflow; vsce packages the working tree, so it must be listed to stay out
+.github/**
 .vscode/**
 # The packaged README loads these from GitHub, so the copies are dead weight
 images/screenshots/**

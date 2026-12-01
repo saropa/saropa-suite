@@ -130,8 +130,13 @@ def heading(message: str) -> None:
 # --------------------------------------------------------------------------- #
 
 def run(cmd: list[str], *, cwd: Path, check: bool = True,
-        capture: bool = False) -> subprocess.CompletedProcess:
+        capture: bool = False,
+        env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
     """Run a subprocess, echoing the command and logging output.
+
+    *env* replaces the child's whole environment when given (None inherits
+    ours).  The CI Open VSX step needs it to remove OVSX_PAT, which would
+    otherwise take precedence over the OIDC token.
 
     Uses shell=True on Windows because tools like vsce are .cmd scripts
     that cannot be invoked directly by CreateProcess.
@@ -145,6 +150,7 @@ def run(cmd: list[str], *, cwd: Path, check: bool = True,
         check=check,
         text=True,
         capture_output=capture,
+        env=env,
         shell=(sys.platform == "win32"),
     )
 

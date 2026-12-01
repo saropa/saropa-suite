@@ -69,6 +69,9 @@ def check_vsce_pat(publisher: str, *, cwd: Path) -> bool:
 def check_ovsx_pat() -> bool:
     """Check whether OVSX_PAT is set.
 
+    Only called for --openvsx-local: the normal Open VSX publish runs in
+    GitHub Actions with trusted publishing and needs no token here.
+
     Open VSX has no ``verify-pat`` equivalent, so we can only check
     that the environment variable exists.  Returns True if present,
     False if missing.

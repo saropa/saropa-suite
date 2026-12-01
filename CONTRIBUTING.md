@@ -3,12 +3,14 @@
 ## Publishing
 
 The publish script validates, packages, and publishes the extension pack to
-both the VS Code Marketplace and the Open VSX Registry.
+the VS Code Marketplace. Open VSX is published by GitHub Actions after the tag
+push (see "Open VSX (GitHub Actions)" below).
 
 ```bash
-python scripts/publish.py              # full publish (Marketplace + Open VSX)
+python scripts/publish.py              # full publish (Marketplace; tag push starts Open VSX)
 python scripts/publish.py --dry-run    # validate + package only
-python scripts/publish.py --skip-ovsx  # skip Open VSX, Marketplace only
+python scripts/publish.py --skip-openvsx --skip-tag  # Marketplace only, no tag, no workflow
+python scripts/publish.py --openvsx-local            # also upload to Open VSX from here (OVSX_PAT)
 ```
 
 The version is determined by the first `## [x.y.z]` heading in `CHANGELOG.md`.
@@ -21,11 +23,36 @@ The pack ships no code. Both dry and full runs stop before packaging, committing
 A full publish handles everything automatically:
 
 - Reads the version from `CHANGELOG.md` and syncs `package.json`
-- Installs/updates `vsce` and `ovsx` CLI tools
+- Installs/updates the `vsce` CLI tool
 - Runs 15+ pre-flight checks (required fields, icon PNG validation, extension IDs, Marketplace listings, git state, etc.)
 - Packages the `.vsix` and asks for confirmation before publishing
-- Commits the version sync and creates a `vX.Y.Z` git tag after publish
+- Commits the version sync and creates a `vX.Y.Z` git tag after publish; the tag push starts the Open VSX workflow
 - Writes a full log to `reports/<yyyymmdd>/<datetime>_publish.log`
+
+## Open VSX (GitHub Actions)
+
+`.github/workflows/release.yml` runs when a `vX.Y.Z` tag is pushed. It checks the tag against `package.json`, packages the `.vsix` from the tagged commit (including the code-less check) and publishes it to Open VSX with trusted publishing: no stored token, OIDC only. The workflow is not part of the package (`.github/**` is in `.vscodeignore`).
+
+- Check the result on the repository's Actions page. A successful local run does not mean Open VSX has the version.
+- Retry: on the Actions page open "Release", choose "Run workflow" and enter the tag. An already published version is skipped. The tag must contain the workflow file.
+- Same retry from a terminal: `gh workflow run release.yml --repo saropa/saropa-suite -f tag=vX.Y.Z`.
+- `--skip-openvsx` needs `--skip-tag`, because the tag push is what publishes to Open VSX.
+- Fallback when the workflow cannot run: set `OVSX_PAT` and add `--openvsx-local`.
+- `.vscodeignore` excludes `.saropa/`, `reports/` and `.github/`, and packaging fails if the `.vsix` contains any of them: vsce packages the working tree, not git.
+
+One-time registration on open-vsx.org (Settings, Trusted Publishers). Do this before the first workflow run:
+
+| Field | Value |
+|---|---|
+| Namespace | `saropa` |
+| Publisher | GitHub |
+| Extension name | `saropa-suite` |
+| GitHub owner | `saropa` |
+| Repository name | `saropa-suite` |
+| Workflow filename | `release.yml` |
+| Environment | none |
+
+Renaming the workflow file breaks the registration. Any branch or tag that runs the file is trusted. The repository must be public for OIDC trusted publishing.
 
 ## Changelog
 
@@ -48,7 +75,7 @@ python -m unittest discover -s scripts/tests -t .
 | Variable | Required? | Purpose |
 |---|---|---|
 | `VSCE_PAT` | If not using `vsce login` | Personal Access Token for the VS Code Marketplace |
-| `OVSX_PAT` | For Open VSX publishing | Personal Access Token from https://open-vsx.org/ |
+| `OVSX_PAT` | Only with `--openvsx-local` | Personal Access Token from https://open-vsx.org/ (the workflow needs none) |
 | `NO_COLOR` | Optional | Disable colored terminal output |
 
 ## Requirements
