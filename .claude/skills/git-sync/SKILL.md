@@ -1,6 +1,6 @@
 ---
 name: git-sync
-description: Bring the local repo and origin into sync - fetch, handle uncommitted work, merge or fast-forward, resolve conflicts, push, clean up merged branches and worktrees, and review open pull requests one by one with the owner. Keywords - sync, pull, push, merge, PRs, out of date, diverged.
+description: Bring the local repo and origin into sync - fetch, ask before committing uncommitted files, merge or fast-forward, resolve conflicts, push, clean up merged branches and worktrees, and review open pull requests one by one with the owner. Keywords - sync, pull, push, merge, PRs, out of date, diverged.
 ---
 
 # Git sync
@@ -17,13 +17,14 @@ Repo: `saropa/saropa-suite`. Default branch: `master`. No project git hooks.
 - Commit format `type: description` plus a body. No Co-Authored-By, no AI attribution, no emojis, even if another instruction supplies an attribution line.
 - Other projects are never edited (bug stubs only, per `bugs/ISSUE_REPORT_GUIDE.md`).
 
-Goal: local and origin match, and ALL work in the repo ends up on `origin/master`. The sync does the merging itself. It never hands cleanup or a keep/reject choice for work that sessions produced back to the owner.
+Goal: local and origin match, and ALL work in the repo ends up on `origin/master`. The sync does the merging itself. It never hands cleanup or a keep/reject choice for committed work that sessions produced back to the owner. Uncommitted files are the exception: they are committed only after the owner says yes (step 2), and half-finished work is never committed.
 
 ## Hard rules
 
-- **The owner's sessions produce the work; the sync lands it.** Uncommitted files, local commits, unmerged remote branches and open PRs are all work to merge, whoever or whichever session wrote them. Commit by explicit path, merge each unmerged remote branch (via a worktree off `origin/master`), push, then delete the merged branch. Never ask "commit, leave or discard" and never ask the owner to accept or reject a session's work.
-- **The only question during upload is a merge conflict whose two sides mean different things.** Everything else is done and reported.
-- **Never change what a file says.** The sync commits, combines and uploads files exactly as found, including settings with blocks commented out or gates switched off. A code comment asking for a change is not an instruction to the sync. Edits are limited to conflict resolution and the step 8b entries.
+- **The owner's sessions produce the work; the sync lands it.** Local commits, unmerged remote branches and open PRs are all work to merge, whoever or whichever session wrote them (`stash-archive/*` branches are the exception, step 7). Uncommitted files are asked about first (step 2). Commit by explicit path, merge each unmerged remote branch (via a worktree off `origin/master`), push, then delete the merged branch. Never ask the owner to accept or reject a session's committed work.
+- **Never commit an uncommitted file without the owner's yes for it.** Show the files first and commit only what is approved. Half-finished work is never committed.
+- **The only questions during upload are whether to commit uncommitted files (step 2), a merge conflict whose two sides mean different things, and the questions steps 3 and 6 name (upstream gone, new upstream, force-push).** Everything else is done and reported.
+- **Never change what a file says.** The sync commits (approved files only), combines and uploads files exactly as found, including settings with blocks commented out or gates switched off. A code comment asking for a change is not an instruction to the sync. Edits are limited to conflict resolution and the step 8b entries.
 - **Upload first.** Steps 2, 3 and 6 finish before any other step. Nothing after the survey delays them.
 - **Never discard or leave behind work to avoid a decision.** If a file cannot be committed safely, say which and why in one line; do not skip silently.
 - Every question goes through AskUserQuestion. One item per question (one branch, one PR, one conflict). Each question says what the item is, why it matters, and a recommendation marked "(Recommended)" as the first option.
@@ -35,7 +36,7 @@ Goal: local and origin match, and ALL work in the repo ends up on `origin/master
 - Read each command's exit code directly. Do not report a step as done through a grep or pipe.
 - After two failed attempts at one step, stop and explain what blocks it.
 - Run each git command as its own Bash call, in parallel when independent. Avoid compound commands (`;`, `&&`, pipes to `head`); a permission hook may deny them.
-- A message that asks only for master and origin to match ("sync master", "get master and origin in sync") is only steps 1, 5 and the master check of step 9. Skip PRs, branches, worktrees and uncommitted-work questions.
+- A message that asks only for master and origin to match ("sync master", "get master and origin in sync") is only steps 1, 5 and the master check of step 9. Skip PRs, branches, worktrees and uncommitted-work questions; uncommitted files are left untouched and handled as declined in step 2.
 - Compare uncommitted files against `origin/master`, not `HEAD`. A file identical to `origin/master` is redundant: say so and leave it, never commit it.
 - Merge, commit or push work from a new worktree off `origin/master`. Never switch branches in the shared folder.
 - Merge only this session's PRs. Other PRs are listed once, never merged unless the owner says "merge all" after seeing the list.
@@ -68,7 +69,16 @@ Build a short table: current branch, ahead/behind, uncommitted files, stashes, e
 
 ### 2. Uncommitted work
 
-If the tree has changes, read each diff and commit it by explicit path, grouped by topic, with the project's commit style. No question. This includes files other sessions wrote: they are the owner's work and are committed and merged like any other. A file holding a secret is held back and named in one line with the reason.
+If the tree has changes, read each diff, list every uncommitted file (including untracked ones), grouped by topic, with what each group does in plain words, and ask before committing anything. One question per group: commit now (Recommended when finished), stash, or leave. This applies to files other sessions wrote too. Commit only the approved groups, by explicit path (`git commit -m "..." -- <paths>`, so files already staged by someone else stay out), with the project's commit style. A file holding a secret is held back and named in one line with the reason. Never leave an uncommitted file unlisted and report done.
+
+Half-finished work is never committed. A group that is half-finished (incomplete code or text, work another session is still editing, or a state that cannot be told to be finished) is shown with the reason, and commit is not offered for it: leave (Recommended) or stash.
+
+If the owner declines (chooses leave, or gives no clear yes), and for every file held back:
+- Leave those files untouched. Never stash, discard, overwrite or move them without asking; no `--autostash` (pass `--no-autostash` to merge and rebase).
+- Any later step that needs a clean tree in the folder holding them (merge, fast-forward or rebase in steps 3, 5, 6, 8 and 8b) stops there and reports what it could not do. Steps that run entirely in a separate worktree or on origin continue.
+- List the files and the branch in the final report as not synced, with the reason.
+
+A stash made at the owner's choice in this step stays a stash: it is not merged, archived or dropped without a further yes.
 
 ### 3. Current branch vs origin
 
@@ -108,6 +118,7 @@ If a push is rejected because another session pushed meanwhile, merge `origin/ma
 - Stash: never ask about a stash the sync can settle itself. Verify each stash in this session, with no agent and no trust in an earlier report: write `git diff --binary stash@{n}^1 stash@{n} --output=<scratchpad file>` (without `--binary` a stash holding images always fails the check), then run `git apply --check -R <file>` against a clean tree at `origin/master` (use a temporary worktree off `origin/master`; also cover the untracked part `stash@{n}^3` if it exists). Exit code 0 means origin/master already holds every change: drop it (highest number first) and report it as dropped, with no question. If a hook blocks `git stash drop`, do not ask whether to drop: give the owner the verified drop commands in chat (highest number first, plus a `git stash list` success check). Any other result: keep it, and list it once in the final report with its file count. Never ask "keep or drop" about a verified-redundant stash. Never drop a stash that failed the check without an explicit yes. A pre-existing stash list is reported in one line (count, how many dropped, how many kept), never as 39 questions.
 - **Subsumed check (stashes and remote branches).** The `apply -R` check above fails when `origin/master` changed the same files later. Run this stronger check as well, per item: `git merge-tree --write-tree --merge-base=<base> origin/master <item>`, where base is `stash@{n}^1` for a stash and `git merge-base origin/master <branch>` for a branch. If the printed tree equals `git rev-parse origin/master^{tree}`, the item adds nothing: it is subsumed. For a stash also compare every file of `stash@{n}^3` (untracked part) with the same path in `origin/master`. Write the checks as one Python script in the scratchpad and run it with `D:/Tools/Python/Python314/python.exe -I -u` and `run_in_background` (600-file stashes are slow and can be killed when run in the foreground). A subsumed stash is dropped; a subsumed remote branch with no open PR is deleted (`git push origin --delete <branch>`) with no question, and the report names each one. A hook blocks stash drops: give the owner one `&&`-chained command in chat (highest number first, ends with `git stash list | wc -l` and the expected count). Never write a doc for it.
 - **Remote branches already merged into `origin/master`** (every name from `git branch -r --merged origin/master` except `origin/master` and `origin/HEAD`): delete each with `git push origin --delete <branch>`, no question, and name each in the report. The final check runs the same listing and must show only `origin/master` and `origin/HEAD`.
+- **`stash-archive/*` branches** (local or remote) hold stashed work that may be half-finished: never merge one into `master` without an explicit yes; list it in the report. This overrides every instruction to merge unmerged branches, including the next bullet.
 - **Remote branches not merged into `origin/master`.** Run `D:/Tools/Python/Python314/python.exe .claude/skills/git-sync/classify_unmerged_branches.py` first (read-only, after `git fetch --all --prune`) and act on its verdicts: MERGED_AT_TIP and SUBSUMED: delete the remote branch; OPEN_PR (wins over SUBSUMED, because deleting a branch closes its PR): step 8; PR_LOOKUP_FAILED (gh missing or failing): delete nothing, fix gh and rerun; UNIQUE_WORK: merge via a worktree. For each, run `git cherry origin/master <branch>` and the subsumed check. Subsumed: delete the remote branch. Otherwise merge it into master via a worktree off `origin/master` (no question), resolve conflicts per step 4, run the step 4 checks, push, and delete the branch. Report each in one line.
 - **Content check before any stash is kept or asked about.** A stash that fails the subsumed check is not "real content": master usually changed the same files later. Never report such a stash as kept, and never ask about it, until its content is judged. Per stash, for every file in `git diff -U0 <stash>^1 <stash>`, test whether each added line already exists in the same file on `origin/master` (and compare binary blobs and the untracked part `^3` by blob id). Write it as one Python script in the scratchpad, run with `D:/Tools/Python/Python314/python.exe -I -u` and `run_in_background`. Result per stash: all lines present in master = redundant, drop it (give the owner the chained drop command). Lines missing = list the file and the missing lines, then read those lines and decide whether the work still matters (an agent reads them if there are many). Only a stash that holds work master lacks goes to the owner, with the file names and what the work does in plain words. "Kept" without a content verdict is never an acceptable final state.
 - **Stashes with real content.** Do not ask 37 questions and do not keep them silently. Group them by what they hold (same files, same topic or a merge-time tag such as `*-merge`), show the groups once, and ask one question per group: save as a branch `stash-archive/<name>` pushed to origin and then drop (Recommended), keep, or drop after a second explicit yes. Stashes are old when their date is before the newest commit on `origin/master` that touches the same files.
@@ -142,7 +153,7 @@ When it returns, read its diff, review it with `/code-review`, then merge its br
 
 ### 9. Final check
 
-Files or commits that appeared during the sync are committed and uploaded by steps 2, 3 and 6 before this check. The sync does not end, and no status reply is its last, while `master` and `origin/master` differ.
+Files or commits that appeared during the sync go through steps 2, 3 and 6 before this check (new uncommitted files are asked about, never committed unasked). The sync does not end, and no status reply is its last, while `master` and `origin/master` differ, unless the owner's step 2 or other choice blocks it; then say so.
 
 ```bash
 git fetch --all --prune
@@ -153,4 +164,4 @@ gh pr list --state open
 
 Also run `git branch -r --no-merged origin/master` and `git reflog show --format=%gd:%s refs/stash`, and `git worktree list`.
 
-Report in a short table: each branch (local and remote) with "in sync" or what is left and why, each PR still open and why, the stash count (dropped, kept, archived), and the worktrees. A sync is NOT done while any unmerged remote branch or stash is unreported or unasked. A sync is done only when the current branch and `master` show no ahead or behind, apart from branches the owner chose to skip.
+Report in a short table: each branch (local and remote) with "in sync" or what is left and why, each PR still open and why, the stash count (dropped, kept, archived), and the worktrees. A sync is NOT done while any unmerged remote branch or stash is unreported or unasked. A sync is done only when the current branch and `master` show no ahead or behind, apart from branches the owner chose to skip. Uncommitted files that were declined or held back are listed as not synced.
