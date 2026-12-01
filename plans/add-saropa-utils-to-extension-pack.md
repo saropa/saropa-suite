@@ -1,6 +1,6 @@
 # Plan: add Saropa Utils (`saropa.saropa-utils`) to the extension pack
 
-**Status: Implemented in the working tree for 1.3.0. Publish and tag still need owner approval.**
+**Status: Implemented and committed (07d1a93) for 1.3.0, with follow-up fixes after it. Publish and tag are awaiting the owner. Release with a plain `python scripts/publish.py`: it releases the version package.json already declares (1.3.0) when that is above the last changelog heading, so no `--bump` is needed.**
 
 The suite ships no code (`CLAUDE.md`). This change touches the manifest, docs and tests only. No `main`, `browser`, `activationEvents`, `contributes`, `.js`, `.cjs` or `.mjs` enters this repo.
 
@@ -48,7 +48,7 @@ Replace all text below exactly as shown. "Before" is current text.
 | `description` | `One-click install for the full integrated Saropa developer toolkit: Capture, Drift, Lints, Workspace, and Chats.` | `One-click install for the full integrated Saropa developer toolkit: Capture, Drift, Lints, Workspace, Chats, and Utils.` |
 | `keywords` | ends `"flutter", "dart"` | add `"utils"` after `"dart"` (Q7) |
 | `extensionPack` | five entries, last `"saropa.claude-chat-explorer"` | append `"saropa.saropa-utils"` as sixth entry (last; do not reorder others) |
-| `engines.vscode` | `^1.74.0` | unchanged (Q4) |
+| `engines.vscode` | `^1.74.0` | `^1.85.0` (owner decision, Q4: matches the Saropa Utils minimum) |
 
 Add nothing else. No `main`, `activationEvents`, `contributes`, `extensionDependencies`.
 

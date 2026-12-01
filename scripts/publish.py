@@ -262,7 +262,9 @@ def _dry_run(
 
     # Work out the next version in memory; CHANGELOG.md stays as it is.
     heading("Version bump (dry run — nothing is written)")
-    plan = plan_promotion(CHANGELOG_PATH, bump=bump)
+    # minimum=pkg_version: same floor the real run applies, so the dry run
+    # reports a pre-set package.json version (1.3.0) instead of a patch bump.
+    plan = plan_promotion(CHANGELOG_PATH, bump=bump, minimum=pkg_version or None)
     if plan is None:
         # Nothing to promote: a real run would publish the latest heading.
         info("No [Unreleased] entries to promote — using existing version.")
@@ -516,7 +518,11 @@ def main() -> None:
         # numbered release. If Unreleased is empty this is a no-op and we
         # publish the existing latest version.
         heading("Version bump (CHANGELOG.md [Unreleased])")
-        promoted = promote_unreleased(CHANGELOG_PATH, bump=args.bump)
+        # minimum=current_version (package.json): a version pre-set above the
+        # last changelog heading is released as is, not patch-bumped below it.
+        promoted = promote_unreleased(
+            CHANGELOG_PATH, bump=args.bump, minimum=current_version
+        )
         if promoted is None:
             info("No [Unreleased] entries to promote — using existing version.")
 

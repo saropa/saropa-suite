@@ -27,7 +27,7 @@ Updating from 1.2.3 adds a member: the pack now installs Saropa Utils. It needs 
 
 ### Added
 
-- **Saropa Utils** — the pack now installs `saropa.saropa-utils`, which finds hand-written Dart code that a `saropa_dart_utils` function replaces. Installed copies of the suite get it on update (`package.json`, `README.md`, `bugs/ISSUE_REPORT_GUIDE.md`).
+- **Saropa Utils** — the pack now installs `saropa.saropa-utils`, which finds hand-written Dart code that a `saropa_dart_utils` function replaces. Installed copies of the suite get it on update (`package.json`, `README.md`, `bugs/ISSUE_REPORT_GUIDE.md`). In a trusted Dart or Flutter workspace it may show a one-time prompt to add `saropa_dart_utils` and a prompt to download its scanner; each action is behind a confirmation.
 - **Open VSX workflow** — pushing a `vX.Y.Z` tag packages the tagged commit, runs the code-less check and publishes to Open VSX without a token (`.github/workflows/release.yml`, `scripts/publish.py`, `scripts/modules/publish_openvsx.py`).
 - **Local-output guard** — packaging fails if the `.vsix` holds `.saropa/`, `reports/` or `.github/` (`scripts/modules/packaging.py`, `.vscodeignore`).
 - **Publish flags** — `--openvsx-local` uploads to Open VSX from this machine with `OVSX_PAT`; `--skip-tag` skips the git tag (`scripts/publish.py`).
@@ -36,6 +36,12 @@ Updating from 1.2.3 adds a member: the pack now installs Saropa Utils. It needs 
 
 - **Minimum VS Code version** — raised from 1.74 to 1.85, the minimum of Saropa Utils. Users on VS Code 1.74 to 1.84 can no longer install the pack (`package.json`).
 - **Open VSX upload** — a normal publish no longer uploads to Open VSX or asks for `OVSX_PAT`; the tag push starts the workflow. `--skip-openvsx` (alias `--skip-ovsx`) now needs `--skip-tag` (`scripts/publish.py`).
+
+- **Release version** — promoting `[Unreleased]` no longer bumps below a `package.json` version that is already higher than the last changelog heading, so 1.3.0 releases as 1.3.0 instead of 1.2.4 (`scripts/modules/version.py`, `scripts/publish.py`).
+
+### Known limitations
+
+- **Saropa Utils 0.2.0 is early** — its own README lists it as verified only in VS Code through `code-server`, and not on the desktop Electron app, Windows, macOS or remote hosts. No scanner binaries are bundled with it yet.
 
 ## [1.2.3]
 

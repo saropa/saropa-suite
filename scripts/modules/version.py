@@ -125,11 +125,27 @@ class Promotion(NamedTuple):
     newline: str  # the file's own line ending, for writing it back
 
 
-def plan_promotion(changelog_path: Path, bump: str = "patch") -> Promotion | None:
+def _version_key(version: str) -> tuple[int, int, int]:
+    """Return *version* as a comparable (major, minor, patch) tuple."""
+    major, minor, patch = (int(part) for part in version.split("."))
+    return (major, minor, patch)
+
+
+def plan_promotion(
+    changelog_path: Path, bump: str = "patch", minimum: str | None = None
+) -> Promotion | None:
     """Compute what promote_unreleased() would write, without writing it.
 
     Shared by the real promotion and the dry run, so the two cannot
     disagree about the next version or the promoted text.
+
+    *minimum* is the version package.json already declares.  When the owner
+    has pre-set package.json above the last released heading (e.g. 1.3.0
+    over a 1.2.3 changelog), the release must be exactly that version, not
+    the patch bump of the last heading (1.2.4), which would silently
+    downgrade package.json.  The result is the larger of the bumped version
+    and *minimum*, so a package.json equal to the last release (the normal
+    case) changes nothing.
 
     Returns None when there is nothing to promote (no Unreleased heading,
     or it has no entries).
@@ -166,6 +182,9 @@ def plan_promotion(changelog_path: Path, bump: str = "patch") -> Promotion | Non
 
     latest = read_changelog_version(changelog_path)
     new_version = _bump(latest, bump)
+    # Never release below what package.json already declares (see docstring).
+    if minimum and _version_key(minimum) > _version_key(new_version):
+        new_version = minimum
 
     # The anchor depends on the version, which is only known now, so the link
     # is written at promotion time.  Any link already in the section is dropped
@@ -195,7 +214,9 @@ def plan_promotion(changelog_path: Path, bump: str = "patch") -> Promotion | Non
     return Promotion(new_version, latest, content, newline)
 
 
-def promote_unreleased(changelog_path: Path, bump: str = "patch") -> str | None:
+def promote_unreleased(
+    changelog_path: Path, bump: str = "patch", minimum: str | None = None
+) -> str | None:
     """Promote a non-empty ``## [Unreleased]`` section to a new version.
 
     The Marketplace rejects re-uploading an existing version, so changes
@@ -224,7 +245,7 @@ def promote_unreleased(changelog_path: Path, bump: str = "patch") -> str | None:
     the caller falls back to the existing latest version.
     """
     # All parsing and rewriting lives in plan_promotion(); only the write is here.
-    plan = plan_promotion(changelog_path, bump)
+    plan = plan_promotion(changelog_path, bump, minimum)
     if plan is None:
         return None
 

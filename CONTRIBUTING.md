@@ -16,6 +16,8 @@ python scripts/publish.py --openvsx-local            # also upload to Open VSX f
 The version is determined by the first `## [x.y.z]` heading in `CHANGELOG.md`.
 If `package.json` has a different version, it is updated automatically.
 
+When `[Unreleased]` has entries, the release is the patch bump of the last numbered heading, or the version already in `package.json` when that is higher. To release a minor or major version, set `package.json` to it (for example `1.3.0` over a `1.2.3` changelog) and run `publish.py` with no flag; `--bump minor` or `--bump major` gives the same result.
+
 `--dry-run` does not edit `CHANGELOG.md` or `package.json`, does not commit, push or tag, and does not publish. It prints the next version, runs the checks against it, and packages the version currently in `package.json`, so the `.vsix` is not the release package when a version change is pending (it overwrites an existing `.vsix` of the same version). It still writes a log under `reports/` and installs or updates the global `vsce` tool.
 
 The pack ships no code. Both dry and full runs stop before packaging, committing or publishing if `package.json` has `main`, `browser`, `activationEvents` or `contributes`, or if a `.js`, `.cjs` or `.mjs` file is in the `.vsix` file list or the repository. No option skips this check.

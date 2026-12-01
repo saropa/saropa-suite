@@ -81,6 +81,19 @@ class PackManifestTests(unittest.TestCase):
         self.assertIsNotNone(match)
         self.assertGreaterEqual(int(match.group(1)), 85)
 
+    def test_readme_images_exist(self) -> None:
+        """Every images/ path the README references must be a real file.
+
+        A missing file ships a broken image on the Marketplace page and is
+        only noticed after publishing; checking the paths here catches a typo
+        or an asset left out of the commit.
+        """
+        paths = re.findall(r'src="(images/[^"]+)"', README)
+        self.assertTrue(paths, "README references no images; pattern is stale")
+        for rel in paths:
+            with self.subTest(path=rel):
+                self.assertTrue((ROOT / rel).is_file())
+
     def test_pack_stays_codeless(self) -> None:
         """Adding a member must not add code fields (see CLAUDE.md)."""
         for key in ("main", "browser", "activationEvents", "contributes"):

@@ -74,7 +74,7 @@ Installing the full Saropa Suite unlocks native, cross-extension APIs that drama
 <img src="images/screenshots/chats_session_manager_and_activity.png" alt="Saropa Chats session manager and Activity diagram" width="250">
 
 ### <img src="images/icon_saropa_utils.png" width="28" align="top"> [Saropa Utils](https://marketplace.visualstudio.com/items?itemName=saropa.saropa-utils)
-**Finds code a library function already replaces.** Scans Dart and Flutter projects for hand-written code that a `saropa_dart_utils` member replaces and for repeated code worth extracting, with one-click quick fixes. Activates only in workspaces with a `pubspec.yaml`. [Full README](https://github.com/saropa/saropa_dart_utils/blob/main/extension/README.md)
+**Finds code a library function already replaces.** Scans Dart and Flutter projects for hand-written code that a `saropa_dart_utils` member replaces and for repeated code worth extracting, with one-click quick fixes. Activates only in workspaces with a `pubspec.yaml`. It may show a one-time prompt to add `saropa_dart_utils` to the project and a prompt to download its scanner; each asks before doing anything. [Full README](https://github.com/saropa/saropa_dart_utils/blob/main/extension/README.md)
 
 ---
 

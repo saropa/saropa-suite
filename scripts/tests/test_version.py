@@ -114,6 +114,21 @@ class PromoteTests(ChangelogTestCase):
         self.assertEqual(version.promote_unreleased(self.path, "minor"), "1.2.0")
         self.assertIn("#v1-2-0)", self.read())
 
+    def test_minimum_lifts_patch_bump(self) -> None:
+        """A package.json already at 1.3.0 over a 1.2.3 changelog releases 1.3.0.
+
+        Without the floor the patch bump gives 1.2.4 and the sync step then
+        rewrites package.json downward.
+        """
+        self.write(HEADER + "## [Unreleased]\n\nSummary.\n\n- New.\n\n" + _released("1.2.3"))
+        self.assertEqual(version.promote_unreleased(self.path, "patch", "1.3.0"), "1.3.0")
+        self.assertIn("#v1-3-0)", self.read())
+
+    def test_minimum_at_or_below_bump_is_ignored(self) -> None:
+        """The normal case (package.json equals the last release) still bumps."""
+        self.write(HEADER + "## [Unreleased]\n\nSummary.\n\n- New.\n\n" + _released("1.2.3"))
+        self.assertEqual(version.promote_unreleased(self.path, "patch", "1.2.3"), "1.2.4")
+
     def test_rerun_changes_nothing(self) -> None:
         """A retried publish must not bump again or add a second link."""
         self.write(HEADER + "## [Unreleased]\n\nSummary.\n\n- New.\n\n" + _released("1.1.0"))
