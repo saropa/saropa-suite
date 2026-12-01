@@ -19,11 +19,11 @@ appends the link to the summary when it promotes [Unreleased]; add it by
 hand when writing a numbered heading yourself.
 -->
 
-## [Unreleased]
+## [1.3.0]
 
-This release adds Saropa Utils to the suite, as the sixth bundled extension, and publishes to Open VSX from GitHub Actions with trusted publishing, so no Open VSX token is stored.
+This release adds Saropa Utils to the suite, as the sixth bundled extension, and publishes to Open VSX from GitHub Actions with trusted publishing, so no Open VSX token is stored. [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-3-0)
 
-Updating from 1.2.3 adds a member: the pack now installs Saropa Utils. It needs VS Code 1.85 or later, so VS Code 1.74 to 1.84 can no longer install the pack.
+**NOTE** Updating from 1.2.3 adds a member: the pack now installs Saropa Utils. It needs VS Code 1.85 or later, so VS Code 1.74 to 1.84 can no longer install the pack.
 
 ### Added
 
