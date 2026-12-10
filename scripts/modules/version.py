@@ -4,7 +4,8 @@ Version management for package.json using CHANGELOG.md as the source of truth.
 The latest ## [x.y.z] heading in CHANGELOG.md determines the version.
 If package.json disagrees, it is updated to match.  Only the "version"
 field is touched — the rest of package.json is preserved byte-for-byte
-to avoid reformatting.
+to avoid reformatting.  package-lock.json repeats the version and engines,
+so sync_lockfile() copies both from package.json.
 
 Every released changelog section also opens with one line: a plain-language
 summary, a space, then a link back to its entry on saropa.com.  The summary
@@ -15,6 +16,7 @@ check_release_link() verifies both before anything is committed.
 plan_promotion() computes a promotion without writing it, for dry runs.
 """
 
+import json
 import re
 from pathlib import Path
 from typing import NamedTuple
@@ -325,8 +327,9 @@ def sync_version_from_changelog(
 ) -> str:
     """Compare CHANGELOG.md version to package.json and sync if needed.
 
-    If the versions match, this is a no-op.  If they differ, package.json
-    is updated to match the changelog version.
+    If the versions differ, package.json is updated to match the changelog
+    version.  In both cases package-lock.json is then brought in line with
+    package.json.
 
     Args:
         package_json:   Path to package.json.
@@ -337,11 +340,17 @@ def sync_version_from_changelog(
         The version that will be published (always the changelog version).
     """
     changelog_version = read_changelog_version(changelog_path)
+    # Validated before package.json is written, so a damaged lockfile cannot
+    # leave the two files half-synced.
+    read_lockfile(package_json)
 
     if changelog_version == pkg_version:
         success(
             f"CHANGELOG.md and package.json versions match: {changelog_version}"
         )
+        # Still sync: a version or engines value edited by hand in
+        # package.json leaves the lockfile behind even though these match.
+        sync_lockfile(package_json)
         return changelog_version
 
     # Versions differ — update package.json to match the changelog
@@ -354,7 +363,100 @@ def sync_version_from_changelog(
         f"{bold(changelog_version)}"
     )
     write_version(package_json, changelog_version)
+    # After the write, so the lockfile copies the new version.
+    sync_lockfile(package_json)
     return changelog_version
+
+
+class Lockfile(NamedTuple):
+    """A parsed and validated package-lock.json."""
+
+    path: Path
+    data: dict  # the whole parsed lockfile
+    newline: str  # the file's own line ending, for writing it back
+
+
+def read_lockfile(package_json: Path) -> Lockfile | None:
+    """Load the lockfile next to package.json, aborting if it is damaged.
+
+    The publish script calls this before it rewrites anything: failing only at
+    the sync step would leave CHANGELOG.md and package.json already edited.
+
+    Returns None when there is no lockfile.
+    """
+    lock_path = package_json.with_name("package-lock.json")
+    if not lock_path.is_file():
+        return None
+
+    # One message for every kind of damage, because the remedy is the same.
+    remedy = (
+        "  To regenerate it, delete package-lock.json and run:\n"
+        "    npm install --package-lock-only"
+    )
+    try:
+        # newline="" keeps the endings visible so they can be written back.
+        with open(lock_path, encoding="utf-8", newline="") as fh:
+            raw = fh.read()
+        data = json.loads(raw)
+    except ValueError as exc:  # bad JSON or bad UTF-8, e.g. merge leftovers
+        fatal(f"package-lock.json is not valid JSON: {exc}\n{remedy}")
+
+    # Valid JSON can still have the wrong shape, so each level is type-checked
+    # before it is indexed.  lockfileVersion 3 keeps the root package at "".
+    packages = data.get("packages") if isinstance(data, dict) else None
+    root = packages.get("") if isinstance(packages, dict) else None
+    if not isinstance(root, dict):
+        fatal(f'package-lock.json has no packages[""] entry.\n{remedy}')
+
+    return Lockfile(lock_path, data, "\r\n" if "\r\n" in raw else "\n")
+
+
+def plan_lockfile(
+    package_json: Path, new_version: str | None = None
+) -> Lockfile | None:
+    """Compute the lockfile a sync would write, without writing it.
+
+    Shared by the real sync and the dry run, so the two cannot disagree.
+    *new_version* stands in for the package.json version, which a dry run has
+    not updated yet.
+
+    Returns None when there is no lockfile or it is already up to date.
+    """
+    lock = read_lockfile(package_json)
+    if lock is None:
+        return None
+
+    pkg = json.loads(package_json.read_text(encoding="utf-8"))
+    # Snapshot before editing, to tell whether anything actually changes.
+    before = json.dumps(lock.data, sort_keys=True)
+    # lockfileVersion 3 repeats the version at the top level and in the root
+    # package entry (key ""); engines appears only in the root entry.
+    root = lock.data["packages"][""]
+    lock.data["version"] = root["version"] = new_version or pkg["version"]
+    root["engines"] = pkg["engines"]
+    if json.dumps(lock.data, sort_keys=True) == before:
+        return None
+    return lock
+
+
+def sync_lockfile(package_json: Path) -> None:
+    """Copy version and engines from package.json into package-lock.json.
+
+    npm keeps these copies current only when npm itself edits the manifest.
+    This pipeline edits package.json directly, so without this step the
+    lockfile keeps naming an old release and an old minimum editor.
+
+    A missing lockfile is left missing, and an up-to-date one is not rewritten.
+    """
+    lock = plan_lockfile(package_json)
+    if lock is None:
+        return
+
+    # Four spaces and a final newline match the committed file, so the diff
+    # shows only the values that changed.
+    with open(lock.path, "w", encoding="utf-8", newline=lock.newline) as fh:
+        fh.write(json.dumps(lock.data, indent=4, ensure_ascii=False) + "\n")
+    success(f"Updated package-lock.json to version {lock.data['version']}")
 
 
 def write_version(package_json: Path, new_version: str) -> None:

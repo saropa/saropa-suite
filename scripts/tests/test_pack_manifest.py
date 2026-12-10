@@ -47,6 +47,12 @@ class PackManifestTests(unittest.TestCase):
         """Saropa Utils is a pack member as of 1.3.0; removal must be deliberate."""
         self.assertIn("saropa.saropa-utils", PKG["extensionPack"])
 
+    def test_saropa_translate_is_a_member(self) -> None:
+        """Saropa Translate is a pack member as of 1.4.0. The ^1.101.0 engine
+        minimum exists only because of it, so removing it must be deliberate
+        and revisit test_engine_covers_member_minimum."""
+        self.assertIn("saropa.saropa-translate", PKG["extensionPack"])
+
     def test_readme_has_one_entry_per_member(self) -> None:
         """Each member needs exactly one linked heading in What's Included."""
         section = included_section()
@@ -81,6 +87,15 @@ class PackManifestTests(unittest.TestCase):
         match = re.match(r"\^1\.(\d+)\.", PKG["engines"]["vscode"])
         self.assertIsNotNone(match)
         self.assertGreaterEqual(int(match.group(1)), 101)
+
+    def test_lockfile_matches_manifest(self) -> None:
+        """package-lock.json repeats the version and engines; a stale copy
+        names the wrong release and the wrong minimum editor."""
+        lock = json.loads((ROOT / "package-lock.json").read_text(encoding="utf-8"))
+        root = lock["packages"][""]
+        self.assertEqual(lock["version"], PKG["version"])
+        self.assertEqual(root["version"], PKG["version"])
+        self.assertEqual(root["engines"], PKG["engines"])
 
     def test_readme_images_exist(self) -> None:
         """Every images/ path the README references must be a real file.

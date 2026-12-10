@@ -42,7 +42,8 @@ Usage:
 CI only (release.yml): --ci-build TAG [--ci-source DIR], --ci-openvsx VSIX.
 
 Version is determined by the first ## [x.y.z] heading in CHANGELOG.md.
-If package.json has a different version, it is updated automatically.
+If package.json has a different version, it is updated automatically, and
+package-lock.json is brought in line with package.json.
 
 --dry-run reports the next version without writing it, and packages the
 version currently in package.json.  It makes no source file edits, but it is
@@ -113,9 +114,11 @@ from scripts.modules.publish_openvsx import (
 from scripts.modules.verify_publish import poll_until_live
 from scripts.modules.version import (
     check_release_link,
+    plan_lockfile,
     plan_promotion,
     promote_unreleased,
     read_changelog_version,
+    read_lockfile,
     sync_version_from_changelog,
 )
 
@@ -293,6 +296,13 @@ def _dry_run(
     # Report the sync a real run would perform on package.json.
     if release_version != pkg_version:
         info(f"Would update package.json: {pkg_version} -> {release_version}")
+    # Same for the lockfile.  Planning validates it too, so a damaged one
+    # fails the rehearsal the way it would fail the release.
+    if plan_lockfile(PACKAGE_JSON, release_version) is not None:
+        info(
+            "Would update package-lock.json to match package.json "
+            f"(version {release_version})."
+        )
 
     # With a pending promotion the heading exists only in the planned text, so
     # check that; otherwise (content=None) check the file, as a real run does.
@@ -336,8 +346,8 @@ def _dry_run(
             "[Unreleased]."
         )
     info(
-        "CHANGELOG.md and package.json not edited; nothing committed, pushed, "
-        "tagged or published (--dry-run)."
+        "CHANGELOG.md, package.json and package-lock.json not edited; nothing "
+        "committed, pushed, tagged or published (--dry-run)."
     )
     info(f"Full log: {dim(str(log_path))}")
 
@@ -518,6 +528,9 @@ def main() -> None:
         # numbered release. If Unreleased is empty this is a no-op and we
         # publish the existing latest version.
         heading("Version bump (CHANGELOG.md [Unreleased])")
+        # Before the first write: a damaged lockfile found at the sync step
+        # would leave CHANGELOG.md already promoted.
+        read_lockfile(PACKAGE_JSON)
         # minimum=current_version (package.json): a version pre-set above the
         # last changelog heading is released as is, not patch-bumped below it.
         promoted = promote_unreleased(

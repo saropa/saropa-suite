@@ -213,6 +213,51 @@ class DryRunTests(PublishTestCase):
         self.assert_no_side_effects(before)
         self.assertIn("Would update package.json: 1.0.0 -> 1.1.0", self.output())
 
+    def lockfile(self, number: str) -> None:
+        """Give the project a lockfile at *number*, and engines to copy."""
+        engines = {"vscode": "^1.101.0"}
+        pkg = json.loads(self.package_json.read_text(encoding="utf-8"))
+        self.package_json.write_text(
+            json.dumps({**pkg, "engines": engines}), encoding="utf-8"
+        )
+        root = {"version": number, "engines": engines}
+        (self.root / "package-lock.json").write_text(
+            json.dumps({"version": number, "packages": {"": root}}),
+            encoding="utf-8",
+        )
+
+    def test_pending_lockfile_update_is_reported(self) -> None:
+        """A stale lockfile is reported, not rewritten."""
+        self.project(RELEASED)
+        self.lockfile("1.0.0")
+        before = self.snapshot()
+        self.main("--dry-run")
+        self.assert_no_side_effects(before)
+        self.assertIn("Would update package-lock.json", self.output())
+
+    def test_current_lockfile_is_not_reported(self) -> None:
+        """No pending update is claimed when the lockfile already matches."""
+        self.project(RELEASED)
+        self.lockfile("1.1.0")
+        before = self.snapshot()
+        self.main("--dry-run")
+        self.assert_no_side_effects(before)
+        self.assertNotIn("Would update package-lock.json", self.output())
+
+    def test_damaged_lockfile_edits_nothing(self) -> None:
+        """Dry and real runs both stop with CHANGELOG.md still unpromoted."""
+        self.project(UNRELEASED)
+        (self.root / "package-lock.json").write_text("{", encoding="utf-8")
+        before = self.snapshot()
+        for argv in (["--dry-run"], []):
+            with self.subTest(argv=argv):
+                with self.assertRaises(SystemExit):
+                    self.main(*argv)
+                self.assertEqual(self.snapshot(), before)
+        self.assertIn("package-lock.json is not valid JSON", self.output())
+        self.mocks["package_extension"].assert_not_called()
+        self.mocks["publish_to_marketplace"].assert_not_called()
+
     def test_nothing_pending(self) -> None:
         """With versions in step there is no mismatch warning."""
         self.project(RELEASED)

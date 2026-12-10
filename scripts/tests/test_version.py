@@ -4,6 +4,7 @@ Run from the repository root:
     python -m unittest discover -s scripts/tests -t .
 """
 
+import json
 import re
 import tempfile
 import unittest
@@ -305,6 +306,76 @@ class CheckReleaseLinkTests(ChangelogTestCase):
     def test_rejects_missing_heading(self) -> None:
         """A version with no section at all has no link to publish."""
         self.assert_rejected(_released("1.0.0"))
+
+
+class LockfileSyncTests(ChangelogTestCase):
+    """The release step must carry package.json's values into the lockfile."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        # Siblings of the temp changelog, like the real repository layout.
+        self.package_json = self.path.with_name("package.json")
+        self.lock = self.path.with_name("package-lock.json")
+        self.engines = {"vscode": "^1.101.0"}
+        stale = {"version": "1.0.0", "engines": {"vscode": "^1.74.0"}}
+        self.lock.write_text(
+            json.dumps({"version": "1.0.0", "packages": {"": stale}}),
+            encoding="utf-8",
+        )
+
+    def assert_synced(self, pkg_version: str) -> None:
+        """Run the sync for a 1.1.0 changelog and check all lockfile copies."""
+        self.package_json.write_text(
+            json.dumps({"version": pkg_version, "engines": self.engines}),
+            encoding="utf-8",
+        )
+        self.write(HEADER + _released("1.1.0"))
+        version.sync_version_from_changelog(self.package_json, self.path, pkg_version)
+        lock = json.loads(self.lock.read_text(encoding="utf-8"))
+        self.assertEqual(lock["version"], "1.1.0")
+        self.assertEqual(
+            lock["packages"][""], {"version": "1.1.0", "engines": self.engines}
+        )
+
+    def test_bumped_version_reaches_lockfile(self) -> None:
+        """The normal release: package.json is behind the changelog."""
+        self.assert_synced("1.0.0")
+
+    def test_pre_set_version_reaches_lockfile(self) -> None:
+        """package.json edited by hand already matches the changelog."""
+        self.assert_synced("1.1.0")
+
+    def test_missing_lockfile_is_not_created(self) -> None:
+        """A checkout without a lockfile must not gain a partial one."""
+        self.lock.unlink()
+        self.package_json.write_text('{"version": "1.1.0"}', encoding="utf-8")
+        version.sync_lockfile(self.package_json)
+        self.assertFalse(self.lock.exists())
+
+    def test_damaged_lockfile_stops_before_any_write(self) -> None:
+        """package.json must not be bumped when the lockfile cannot follow."""
+        package = json.dumps({"version": "1.0.0", "engines": self.engines})
+        self.package_json.write_text(package, encoding="utf-8")
+        self.write(HEADER + _released("1.1.0"))
+        # Unparseable text, then valid JSON of each wrong shape.
+        for damaged in (
+            "<<<<<<< HEAD",
+            "[]",
+            "{}",
+            '{"packages": []}',
+            '{"packages": {}}',
+            '{"packages": {"": null}}',
+        ):
+            with self.subTest(damaged=damaged):
+                self.lock.write_text(damaged, encoding="utf-8")
+                with self.assertRaises(SystemExit):
+                    version.sync_version_from_changelog(
+                        self.package_json, self.path, "1.0.0"
+                    )
+                self.assertEqual(
+                    self.package_json.read_text(encoding="utf-8"), package
+                )
+                self.assertEqual(self.lock.read_text(encoding="utf-8"), damaged)
 
 
 class ChecksUnaffectedTests(ChangelogTestCase):

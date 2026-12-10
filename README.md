@@ -94,7 +94,7 @@ A pure Dart **library**, so the package itself is not part of the install; add i
 
 1. Install **Saropa Suite** from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=saropa.saropa-suite).
 2. All seven extensions are installed automatically. Saropa Utils activates only in a workspace that contains a `pubspec.yaml`.
-3. No configuration required. Saropa Translate additionally needs Python 3, plus Ollama and a translation model for translation runs; its Setup page shows what is missing.
+3. Most of the extensions need no setup. Saropa Translate needs Python 3, plus Ollama and a translation model for translation runs; its Setup page shows what is missing.
 
 ---
 

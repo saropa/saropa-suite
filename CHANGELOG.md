@@ -19,11 +19,11 @@ appends the link to the summary when it promotes [Unreleased]; add it by
 hand when writing a numbered heading yourself.
 -->
 
-## [Unreleased]
+## [1.4.0]
 
-This release adds Saropa Translate to the suite, as the seventh bundled extension.
+This release adds Saropa Translate to the suite, as the seventh bundled extension. [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-4-0)
 
-**NOTE** Updating from 1.3.0 adds a member: the pack now installs Saropa Translate. It needs VS Code 1.101 or later, so VS Code 1.85 to 1.100 can no longer install the pack.
+**NOTE** Updating from 1.3.0 adds a member: the pack now installs Saropa Translate. It needs VS Code 1.101 or later, so VS Code 1.85 to 1.100 does not receive 1.4.0 or later and stays on the last compatible release, 1.3.0.
 
 ### Added
 
@@ -31,13 +31,14 @@ This release adds Saropa Translate to the suite, as the seventh bundled extensio
 
 ### Changed
 
-- **Minimum VS Code version** — raised from 1.85 to 1.101, the minimum of Saropa Translate. Users on VS Code 1.85 to 1.100 can no longer install the pack (`package.json`).
+- **Minimum VS Code version** — raised from 1.85 to 1.101, the minimum of Saropa Translate. Users on VS Code 1.85 to 1.100 do not receive 1.4.0 or later and stay on the last compatible release, 1.3.0 (`package.json`).
+- **Lockfile sync** — the publish script copies the version and minimum VS Code version from `package.json` into `package-lock.json`, which had stayed at 1.2.3. A damaged lockfile stops the publish before any file is edited, and `--dry-run` reports a pending lockfile update (`scripts/modules/version.py`, `scripts/publish.py`, `package-lock.json`).
 
 ## [1.3.0]
 
 This release adds Saropa Utils to the suite, as the sixth bundled extension, and publishes to Open VSX from GitHub Actions with trusted publishing, so no Open VSX token is stored. [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-3-0)
 
-**NOTE** Updating from 1.2.3 adds a member: the pack now installs Saropa Utils. It needs VS Code 1.85 or later, so VS Code 1.74 to 1.84 can no longer install the pack.
+**NOTE** Updating from 1.2.3 adds a member: the pack now installs Saropa Utils. It needs VS Code 1.85 or later, so VS Code 1.74 to 1.84 does not receive 1.3.0 or later and stays on the last compatible release, 1.2.3.
 
 ### Added
 
@@ -48,7 +49,7 @@ This release adds Saropa Utils to the suite, as the sixth bundled extension, and
 
 ### Changed
 
-- **Minimum VS Code version** — raised from 1.74 to 1.85, the minimum of Saropa Utils. Users on VS Code 1.74 to 1.84 can no longer install the pack (`package.json`).
+- **Minimum VS Code version** — raised from 1.74 to 1.85, the minimum of Saropa Utils. Users on VS Code 1.74 to 1.84 do not receive 1.3.0 or later and stay on the last compatible release, 1.2.3 (`package.json`).
 - **Open VSX upload** — a normal publish no longer uploads to Open VSX or asks for `OVSX_PAT`; the tag push starts the workflow. `--skip-openvsx` (alias `--skip-ovsx`) now needs `--skip-tag` (`scripts/publish.py`).
 
 - **Release version** — promoting `[Unreleased]` no longer bumps below a `package.json` version that is already higher than the last changelog heading, so 1.3.0 releases as 1.3.0 instead of 1.2.4 (`scripts/modules/version.py`, `scripts/publish.py`).
