@@ -1,6 +1,6 @@
 # PROPOSAL: Register the Saropa Utils extension icon in the suite
 
-**Status: Open**
+**Status: Closed (2026-12-10)** — done in 1.3.0 (`07d1a93`): `images/icon_saropa_utils.png` is identical to the source `media/icon.png` and used in README "What's Included". Activity-bar SVG not applicable: the suite records member icons only in the README.
 
 Note: this is a feature request filed in `bugs/` at the user's direction (the guide says `plans/`).
 
