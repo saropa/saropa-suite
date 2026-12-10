@@ -4,10 +4,10 @@
 
 How to file, investigate, and close bugs in `saropa-suite`. Feature requests are a separate document type — see "Feature requests live in plans/" below.
 
-This project is a **VS Code Extension Pack** — a thin meta-package with no runtime code of its own. It must stay code-less: a `main` or `browser` entry makes VS Code ask users of code-less versions to confirm the update. It bundles six member extensions via `package.json` → `extensionPack` (`saropa.saropa-log-capture`, `saropa.saropa-lints`, `saropa.drift-viewer`, `saropa.saropa-workspace`, `saropa.claude-chat-explorer`, `saropa.saropa-utils`) and ships a Python publish toolchain under `scripts/`. Bugs fall into two kinds, and both live under `bugs/`:
+This project is a **VS Code Extension Pack** — a thin meta-package with no runtime code of its own. It must stay code-less: a `main` or `browser` entry makes VS Code ask users of code-less versions to confirm the update. It bundles seven member extensions via `package.json` → `extensionPack` (`saropa.saropa-log-capture`, `saropa.saropa-lints`, `saropa.drift-viewer`, `saropa.saropa-workspace`, `saropa.claude-chat-explorer`, `saropa.saropa-utils`, `saropa.saropa-translate`) and ships a Python publish toolchain under `scripts/`. Bugs fall into two kinds, and both live under `bugs/`:
 
 1. **Suite bugs** — a defect in *this* repo: the pack manifest (`package.json` — `extensionPack`, version, marketplace metadata, icon), the publish toolchain (`scripts/publish.py` + `scripts/modules/*.py`), packaging/install of the `.vsix`, or the docs (`README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`). Use the [`BUG_` naming](#file-naming) and the [Bug Report Template](#bug-report-template).
-2. **Member-extension bugs** — a bug that *surfaces* while the suite is installed but whose defect lives inside one of the six bundled extensions, or in the cross-extension "Better Together" integration. **The member extension is not fixed here** — each is a separate repo with its own `bugs/` guide; see [Confirm Attribution Before Filing](#confirm-attribution-before-filing). Record the referral here with the [Member-Extension Referral Template](#member-extension-referral-template).
+2. **Member-extension bugs** — a bug that *surfaces* while the suite is installed but whose defect lives inside one of the seven bundled extensions, or in the cross-extension "Better Together" integration. **The member extension is not fixed here** — each is a separate repo with its own `bugs/` guide; see [Confirm Attribution Before Filing](#confirm-attribution-before-filing). Record the referral here with the [Member-Extension Referral Template](#member-extension-referral-template).
 
 **Feature requests live in `plans/`, not `bugs/`.** A feature request is a proposal for future work, not a defect report — it belongs alongside implementation plans. File it as `plans/PROPOSAL_<DESCRIPTION>.md` using the [feature request template](#feature-request-template). Do not create it under `bugs/`.
 
@@ -40,7 +40,7 @@ No numeric IDs in either scheme — the description is the identity. Check exist
 
 ## Confirm Attribution Before Filing
 
-**Before filing a bug here, prove where the bug lives.** A bug seen while the suite is installed does not mean the defect is in this repo — this repo ships no runtime behavior. User-visible behavior comes from the six member extensions. A symptom's surface ("Saropa" in the message, the suite icon in the extensions list) is not attribution — it is a label, not a `file:line`.
+**Before filing a bug here, prove where the bug lives.** A bug seen while the suite is installed does not mean the defect is in this repo — this repo ships no runtime behavior. User-visible behavior comes from the seven member extensions. A symptom's surface ("Saropa" in the message, the suite icon in the extensions list) is not attribution — it is a label, not a `file:line`.
 
 ### Positive attribution (required)
 
@@ -75,6 +75,7 @@ If the broken behavior is *runtime* (a log fails to capture, a lint mis-fires, a
 | Saropa Workspace | `saropa.saropa-workspace` | `D:\src\saropa_workspace` |
 | Saropa Chats | `saropa.claude-chat-explorer` | `D:\src\claude-chat-explorer` |
 | Saropa Utils | `saropa.saropa-utils` | `D:\src\saropa_dart_utils\extension` (GitHub: `https://github.com/saropa/saropa_dart_utils`, folder `extension/`) |
+| Saropa Translate | `saropa.saropa-translate` | `D:\src\saropa_translate\extension` (GitHub: `https://github.com/saropa/saropa_translate`, folder `extension/`) |
 
 Saropa Utils is its own repo with its own bug flow; its runtime bugs go to that repo's `bugs/`, and a suite referral file uses `REFERRAL_UTILS_<DESCRIPTION>.md`.
 
@@ -408,7 +409,7 @@ Why this feature is needed. Include concrete examples from real usage where this
 The `.vsix` is built but installs wrong.
 
 **Investigation focus:**
-- Does installing the `.vsix` pull in all six member extensions?
+- Does installing the `.vsix` pull in all seven member extensions?
 - Is anything bundled that `.vscodeignore` should have excluded (or vice versa)?
 
 ### Integration ("Better Together")
@@ -477,7 +478,7 @@ Use this when diagnosing a new bug.
 - [ ] **Check the version chain** — `CHANGELOG.md` top heading → `package.json` `version` → `.vsix` name → git tag all agree
 - [ ] **Check the IDs** — every `extensionPack` ID matches a live Marketplace listing
 - [ ] **Run the dry run** — `python scripts/publish.py --dry-run` to confirm current behavior without publishing
-- [ ] **Test a real install** — `code --install-extension saropa-suite-X.Y.Z.vsix` and confirm all six member extensions appear
+- [ ] **Test a real install** — `code --install-extension saropa-suite-X.Y.Z.vsix` and confirm all seven member extensions appear
 
 ---
 
@@ -515,7 +516,7 @@ Every bug fix must satisfy these before it can be closed.
 Verification is the dry-run publish path plus a real install.
 
 - [ ] `python scripts/publish.py --dry-run` — validate + package succeeds with zero pre-flight failures
-- [ ] For install/packaging bugs: `code --install-extension saropa-suite-X.Y.Z.vsix` pulls in all six member extensions
+- [ ] For install/packaging bugs: `code --install-extension saropa-suite-X.Y.Z.vsix` pulls in all seven member extensions
 - [ ] For versioning bugs: `CHANGELOG.md` heading, `package.json` version, `.vsix` name, and git tag all agree
 
 ### Documentation

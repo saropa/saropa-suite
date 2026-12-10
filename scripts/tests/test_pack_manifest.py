@@ -75,11 +75,12 @@ class PackManifestTests(unittest.TestCase):
                 self.assertNotIn("bundles " + other + " ", intro)
 
     def test_engine_covers_member_minimum(self) -> None:
-        """The pack must not declare an older VS Code than Saropa Utils needs
-        (^1.85.0); otherwise the pack installs where the member cannot."""
+        """The pack must not declare an older VS Code than its most demanding
+        member, Saropa Translate (^1.101.0), needs; otherwise the pack installs
+        where that member cannot."""
         match = re.match(r"\^1\.(\d+)\.", PKG["engines"]["vscode"])
         self.assertIsNotNone(match)
-        self.assertGreaterEqual(int(match.group(1)), 85)
+        self.assertGreaterEqual(int(match.group(1)), 101)
 
     def test_readme_images_exist(self) -> None:
         """Every images/ path the README references must be a real file.

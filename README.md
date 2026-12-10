@@ -1,6 +1,6 @@
 # Saropa Suite
 
-One-click install for the full Saropa developer toolkit. **Saropa Suite** bundles six powerful VS Code extensions to fortify your Flutter and Dart development workflow, providing persistent capture of debug output, strict behavioral analysis, comprehensive local database diagnostics, a fast project-aware launcher for your files and scripts, full-text search of your Claude Code session history, and a scanner that finds hand-written code a library function already replaces.
+One-click install for the full Saropa developer toolkit. **Saropa Suite** bundles seven powerful VS Code extensions to fortify your Flutter and Dart development workflow, providing persistent capture of debug output, strict behavioral analysis, comprehensive local database diagnostics, a fast project-aware launcher for your files and scripts, full-text search of your Claude Code session history, a scanner that finds hand-written code a library function already replaces, and translation of your project's language files with a local model.
 
 ---
 
@@ -76,6 +76,9 @@ Installing the full Saropa Suite unlocks native, cross-extension APIs that drama
 ### <img src="images/icon_saropa_utils.png" width="28" align="top"> [Saropa Utils](https://marketplace.visualstudio.com/items?itemName=saropa.saropa-utils)
 **Finds code a library function already replaces.** Scans Dart and Flutter projects for hand-written code that a `saropa_dart_utils` member replaces and for repeated code worth extracting, with one-click quick fixes. Activates only in workspaces with a `pubspec.yaml`. It may show a one-time prompt to add `saropa_dart_utils` to the project and a prompt to download its scanner; each asks before doing anything. [Full README](https://github.com/saropa/saropa_dart_utils/blob/main/extension/README.md)
 
+### <img src="images/icon_saropa_translate.png" width="28" align="top"> [Saropa Translate](https://marketplace.visualstudio.com/items?itemName=saropa.saropa-translate)
+**Translates your project's language files with a local model.** Checks, translates and reviews Flutter ARB files and VS Code extension localization files, keeping placeholders, plurals and markup intact. Needs Python 3; translation runs also need Ollama and a translation model. [Full README](https://github.com/saropa/saropa_translate/blob/main/extension/README.md)
+
 ---
 
 ## 📦 Foundation Library: Saropa Dart Utils
@@ -90,8 +93,8 @@ A pure Dart **library**, so the package itself is not part of the install; add i
 ## 🚀 Getting Started
 
 1. Install **Saropa Suite** from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=saropa.saropa-suite).
-2. All six extensions are installed automatically. Saropa Utils activates only in a workspace that contains a `pubspec.yaml`.
-3. No configuration required — each extension works out of the box.
+2. All seven extensions are installed automatically. Saropa Utils activates only in a workspace that contains a `pubspec.yaml`.
+3. No configuration required. Saropa Translate additionally needs Python 3, plus Ollama and a translation model for translation runs; its Setup page shows what is missing.
 
 ---
 

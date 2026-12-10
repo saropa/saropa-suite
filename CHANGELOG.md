@@ -19,6 +19,20 @@ appends the link to the summary when it promotes [Unreleased]; add it by
 hand when writing a numbered heading yourself.
 -->
 
+## [Unreleased]
+
+This release adds Saropa Translate to the suite, as the seventh bundled extension.
+
+**NOTE** Updating from 1.3.0 adds a member: the pack now installs Saropa Translate. It needs VS Code 1.101 or later, so VS Code 1.85 to 1.100 can no longer install the pack.
+
+### Added
+
+- **Saropa Translate** — the pack now installs `saropa.saropa-translate`, which checks, translates and reviews a project's translation files with a local model. Installed copies of the suite get it on update (`package.json`, `README.md`, `bugs/ISSUE_REPORT_GUIDE.md`). It activates when VS Code starts. It needs Python 3, and Ollama with a translation model for translation runs.
+
+### Changed
+
+- **Minimum VS Code version** — raised from 1.85 to 1.101, the minimum of Saropa Translate. Users on VS Code 1.85 to 1.100 can no longer install the pack (`package.json`).
+
 ## [1.3.0]
 
 This release adds Saropa Utils to the suite, as the sixth bundled extension, and publishes to Open VSX from GitHub Actions with trusted publishing, so no Open VSX token is stored. [saropa.com](https://saropa.com/developers/saropa-suite/changelog/#v1-3-0)
